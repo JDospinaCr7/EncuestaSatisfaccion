@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta de Satisfacción SENA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="data:,">
+    <style>
+        /* Asegura que Encuesta de Satisfacción muestre completas preguntas y puntuaciones */
+        .col-derecha {
+            min-width: 0;
+            padding-bottom: 130px;
+        }
+
+        #calidad_formacion,
+        #calidad_formacion .contenedor-preguntas-calidad {
+            width: 100%;
+            max-width: 100%;
+            overflow: visible;
+        }
+
+        #preguntas_calidad table {
+            width: 100%;
+            table-layout: auto;
+            border-collapse: collapse;
+        }
+
+        #preguntas_calidad th,
+        #preguntas_calidad td {
+            padding: 10px 12px;
+            vertical-align: middle;
+            overflow: visible;
+            word-break: break-word;
+        }
+
+        #preguntas_calidad th:first-child,
+        #preguntas_calidad td:first-child {
+            width: 56%;
+            min-width: 240px;
+            text-align: left;
+            white-space: normal;
+        }
+
+        #preguntas_calidad th:not(:first-child),
+        #preguntas_calidad td:not(:first-child) {
+            min-width: 56px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* Evita que el globo de la mascota tape preguntas, puntuaciones o el botón Siguiente */
+        #mascota_flotante {
+            z-index: 25;
+            max-width: 310px;
+        }
+
+        @media (max-width: 900px) {
+            #preguntas_calidad {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            #mascota_flotante {
+                transform: scale(0.85);
+                transform-origin: bottom right;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="sena-header">
+        <div class="logo-area">
+            <div class="logo-marco">
+                <img src="{{ url_for('static', filename='img/sena.png') }}" alt="SENA">
+            </div>
+            <div class="header-textos">
+                <h1 class="titulo-animado">Encuesta de Satisfacción</h1>
+                <div class="subtitulo-dinamico-wrap">
+                    <p id="subtitulo_header" class="subtitulo-animado">Evaluación de Instructores</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Franja fotográfica derecha de alto completo con difuminado de separación -->
+        <div class="header-panel-derecho" aria-label="Galería institucional SENA">
+            <div class="header-galeria-slides" id="headerSenaSlides">
+                <img src="{{ url_for('static', filename='img/sena1.webp') }}"
+                     onerror="this.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80'"
+                     alt="Aprendices SENA en formación"
+                     class="header-slide-img active">
+                <img src="{{ url_for('static', filename='img/sena2.webp') }}"
+                     onerror="this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80'"
+                     alt="Trabajo en equipo SENA"
+                     class="header-slide-img">
+                <img src="{{ url_for('static', filename='img/sena3.webp') }}"
+                     onerror="this.src='https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80'"
+                     alt="Ambientes tecnológicos SENA"
+                     class="header-slide-img">
+            </div>
+
+            <!-- Difuminado profesional entre encabezado y foto -->
+            <div class="header-difuminado-separacion" aria-hidden="true"></div>
+
+            <!-- Insignia ubicada en la parte inferior para no tapar la imagen -->
+            <div class="anonimo">
+                <span class="punto-activo" aria-hidden="true"></span>
+                <i class="fa-solid fa-user-shield"></i>
+                <span>Encuesta Anónima</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-layout">
+        <div class="col-izquierda">
+            <section class="card card-estudiante">
+                <h2><i class="fa-solid fa-user-graduate"></i> Información del Estudiante</h2>
+                <div class="datos-estudiante">
+                    <p><strong>Nombre:</strong> <span id="lbl_nombre">-</span></p>
+                    <p><strong>Cédula:</strong> <span id="lbl_cedula">-</span></p>
+                    <p><strong>Ficha:</strong> <span id="lbl_ficha">-</span></p>
+                    <p><strong>Programa:</strong> <span id="lbl_programa">-</span></p>
+                </div>
+                <button type="button" class="btn-cerrar-sesion" onclick="finalizarSesion()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Finalizar Sesión
+                </button>
+            </section>
+
+            <section class="card card-caracterizacion">
+                <div class="card-header-flex">
+                    <h3><i class="fa-solid fa-filter"></i> Caracterización</h3>
+                    <span class="badge-progreso" id="progreso_caracterizacion">0 / 6</span>
+                </div>
+                <p class="texto-ayuda-caracterizacion">Completa estos datos para habilitar las evaluaciones.</p>
+                <div class="caracterizacion-inicio">
+                    <div class="campo">
+                        <label for="rango_edad">Rango de edad:</label>
+                        <select id="rango_edad" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="Menores de 18 años">Menores de 18 años</option>
+                            <option value="18 a 25 años">18 a 25 años</option>
+                            <option value="26 a 35 años">26 a 35 años</option>
+                            <option value="36 a 45 años">36 a 45 años</option>
+                            <option value="46 a 59 años">46 a 59 años</option>
+                            <option value="60 años o más">60 años o más</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="estrato">Estrato:</label>
+                        <select id="estrato" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="grupo_poblacional">Grupo poblacional:</label>
+                        <select id="grupo_poblacional" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="Adolescente_Trabajador">Adolescente_Trabajador</option>
+                            <option value="Afrocolombiano">Afrocolombiano</option>
+                            <option value="Campesino">Campesino</option>
+                            <option value="Desplazados_Por_La_Violencia">Desplazados_Por_La_Violencia</option>
+                            <option value="Discapacidad_Auditiva">Discapacidad_Auditiva</option>
+                            <option value="Discapacidad_Física">Discapacidad_Física</option>
+                            <option value="Discapacidad_Intelectual">Discapacidad_Intelectual</option>
+                            <option value="Discapacidad_Múltiple">Discapacidad_Múltiple</option>
+                            <option value="Discapacidad_Psicosocial">Discapacidad_Psicosocial</option>
+                            <option value="Discapacidad_Visual">Discapacidad_Visual</option>
+                            <option value="Indigenas">Indígenas</option>
+                            <option value="Jovenes_Vulnerables">Jovenes_Vulnerables</option>
+                            <option value="Mujer_Cabeza_De_Familia">Mujer_Cabeza_De_Familia</option>
+                            <option value="Sobrevivientes_Minas_Antipersonales">Sobrevivientes_Minas_Antipersonales</option>
+                            <option value="Soldados_Campesinos">Soldados_Campesinos</option>
+                            <option value="Tercera_Edad">Tercera_Edad</option>
+                            <option value="Ninguna">Ninguna</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="sede">Sede:</label>
+                        <select id="sede" required onchange="verificarSede(this.value)">
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="CENTRO MANUFACTURA TEXTIL Y CUERO - SENA">CENTRO MANUFACTURA TEXTIL Y CUERO</option>
+                            <option value="SENA CHAPINERO">SENA CHAPINERO</option>
+                            <option value="CDC">CDC</option>
+                            <option value="COLEGIO BICI">COLEGIO BICI</option>
+                            <option value="OTRA">OTRA</option>
+                        </select>
+                    </div>
+                    <div class="campo" id="campo_otra_sede" style="display: none;">
+                        <label for="otra_sede">¿Cuál?</label>
+                        <input type="text" id="otra_sede" class="input-texto" placeholder="Escriba su sede aquí">
+                    </div>
+                    <div class="campo">
+                        <label for="jornada">Jornada:</label>
+                        <select id="jornada" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="Mañana">Mañana</option>
+                            <option value="Tarde">Tarde</option>
+                            <option value="Noche">Noche</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="nivel_formacion">Nivel de Formación:</label>
+                        <select id="nivel_formacion" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="AUXILIAR">AUXILIAR</option>
+                            <option value="COMPLEMENTARIA">COMPLEMENTARIA</option>
+                            <option value="OPERARIO">OPERARIO</option>
+                            <option value="TÉCNICO">TÉCNICO</option>
+                            <option value="TECNÓLOGO">TECNÓLOGO</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-derecha">
+            <!-- Spinner oculto por si se requiere utilizar en consultas asíncronas -->
+            <div id="spinner" class="spinner-carga" style="display:none;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Cargando datos...
+            </div>
+
+            <section class="card card-calidad" id="calidad_formacion" style="display: none;">
+                <h3><i class="fa-solid fa-file-contract"></i> Encuesta de Satisfacción</h3>
+                <div id="preguntas_calidad" class="contenedor-preguntas-calidad"></div>
+                <div id="control_encuesta" class="control-encuesta-barra" style="display: none;">
+                    <button type="button" id="btn_siguiente_encuesta">Siguiente</button>
+                </div>
+            </section>
+
+            <section class="card card-instructores">
+                <h3><i class="fa-solid fa-chalkboard-user"></i> Instructores</h3>
+                <div class="tabla-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Instructor</th>
+                                <th>Asignatura</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla_instructores"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Pantalla de Encuesta Terminada (Oculta por defecto) -->
+            <section class="card pantalla-final-card" id="pantalla_final" style="display: none;">
+                <i class="fa-solid fa-circle-check icono-exito-final"></i>
+                <h2>¡Muchas gracias!</h2>
+                <p>Has terminado de evaluar a todos tus instructores asignados.</p>
+                <p>La encuesta ha sido completada exitosamente.</p>
+                <button type="button" class="btn-salir-final" onclick="finalizarSesion()">
+                    <i class="fa-solid fa-rotate-left"></i> Salir / Nueva Sesión
+                </button>
+            </section>
+        </div>
+    </main>
+
+    <!-- Mascota Interactiva -->
+    <div class="mascota-container" id="mascota_flotante">
+        <div id="asistente_mensaje" class="globo-mensaje">
+            👋 ¡Hola! Soy tu asistente virtual del SENA. ¿Listo para evaluar?
+        </div>
+        <img src="{{ url_for('static', filename='img/mascota_sena.png') }}"
+             alt="Mascota SENA"
+             class="mascota-img"
+             title="¡Haz clic para saludar!"
+             onclick="saludarMascota()">
+    </div>
+
+    <footer>
+        <p>&copy; SENA - Servicio Nacional de Aprendizaje</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
+
+    <script>
+        const SEDES_CONOCIDAS = [
+            'CENTRO MANUFACTURA TEXTIL Y CUERO - SENA',
+            'CENTRO MANUFACTURA TEXTIL Y CUERO',
+            'SENA CHAPINERO',
+            'CDC',
+            'COLEGIO BICI'
+        ];
+
+        function finalizarSesion() {
+            sessionStorage.removeItem('cedula_busqueda');
+            sessionStorage.removeItem('nombre_aprendiz');
+            window.location.href = "{{ url_for('index') }}";
+        }
+
+        function obtenerClaveCaracterizacionAprendiz() {
+            const cedulaSession = (sessionStorage.getItem('cedula_busqueda') || '').trim();
+            const lblCedulaEl = document.getElementById('lbl_cedula');
+            const cedulaLbl = lblCedulaEl ? lblCedulaEl.textContent.trim() : '';
+            const cedula = (cedulaLbl && cedulaLbl !== '-') ? cedulaLbl : cedulaSession;
+            return cedula ? `sena_caracterizacion_${cedula}` : null;
+        }
+
+        function limpiarCamposCaracterizacion() {
+            const idsSelect = ['rango_edad', 'estrato', 'grupo_poblacional', 'sede', 'jornada', 'nivel_formacion'];
+            idsSelect.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const otraSede = document.getElementById('otra_sede');
+            if (otraSede) otraSede.value = '';
+            const campoOtra = document.getElementById('campo_otra_sede');
+            if (campoOtra) campoOtra.style.display = 'none';
+            actualizarProgresoCaracterizacion();
+        }
+
+        function aplicarDatosCaracterizacion(datos) {
+            if (!datos || typeof datos !== 'object') {
+                limpiarCamposCaracterizacion();
+                return;
+            }
+
+            const setSelect = (id, valor) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const val = valor !== undefined && valor !== null ? String(valor).trim() : '';
+                const existeOpcion = Array.from(el.options).some((opt) => opt.value === val);
+                el.value = existeOpcion ? val : '';
+            };
+
+            setSelect('rango_edad', datos.rango_edad);
+            setSelect('estrato', datos.estrato);
+            setSelect('grupo_poblacional', datos.grupo_poblacional);
+            setSelect('jornada', datos.jornada);
+            setSelect('nivel_formacion', datos.nivel_formacion);
+
+            const sedeSelect = document.getElementById('sede');
+            const otraSedeInput = document.getElementById('otra_sede');
+            const campoOtra = document.getElementById('campo_otra_sede');
+            const sedeValor = datos.sede !== undefined && datos.sede !== null ? String(datos.sede).trim() : '';
+
+            if (sedeSelect) {
+                if (!sedeValor) {
+                    sedeSelect.value = '';
+                    if (otraSedeInput) otraSedeInput.value = '';
+                    if (campoOtra) campoOtra.style.display = 'none';
+                } else if (SEDES_CONOCIDAS.includes(sedeValor)) {
+                    sedeSelect.value = sedeValor === 'CENTRO MANUFACTURA TEXTIL Y CUERO'
+                        ? 'CENTRO MANUFACTURA TEXTIL Y CUERO - SENA'
+                        : sedeValor;
+                    if (otraSedeInput) otraSedeInput.value = '';
+                    if (campoOtra) campoOtra.style.display = 'none';
+                } else {
+                    sedeSelect.value = 'OTRA';
+                    if (campoOtra) campoOtra.style.display = 'block';
+                    if (otraSedeInput) {
+                        otraSedeInput.value = datos.otra_sede ? String(datos.otra_sede).trim() : sedeValor;
+                    }
+                }
+            }
+
+            actualizarProgresoCaracterizacion();
+        }
+
+        function guardarCaracterizacionLocal() {
+            const clave = obtenerClaveCaracterizacionAprendiz();
+            if (!clave) return;
+
+            const datos = obtenerDatosCaracterizacion();
+            const tieneAlgo = Object.values(datos).some((v) => v && String(v).trim() !== '');
+
+            if (tieneAlgo) {
+                localStorage.setItem(clave, JSON.stringify(datos));
+            } else {
+                localStorage.removeItem(clave);
+            }
+        }
+
+        function cargarCaracterizacionGuardada() {
+            const clave = obtenerClaveCaracterizacionAprendiz();
+            if (!clave) {
+                return;
+            }
+
+            const raw = localStorage.getItem(clave);
+            if (!raw) {
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(raw);
+                aplicarDatosCaracterizacion(parsed);
+            } catch (_) {}
+        }
+
+        // Permite que home.js inyecte datos provenientes de la base de datos si el backend ya los envía
+        window.cargarDatosCaracterizacionAprendiz = function(datosBackend) {
+            const clave = obtenerClaveCaracterizacionAprendiz();
+            if (datosBackend && typeof datosBackend === 'object') {
+                const tieneValores = Object.values(datosBackend).some((v) => v && String(v).trim() !== '');
+                if (tieneValores) {
+                    if (clave) {
+                        localStorage.setItem(clave, JSON.stringify(datosBackend));
+                    }
+                    aplicarDatosCaracterizacion(datosBackend);
+                    return;
+                }
+            }
+            cargarCaracterizacionGuardada();
+        };
+
+        function verificarSede(valor) {
+            const campoOtra = document.getElementById('campo_otra_sede');
+            if (campoOtra) {
+                campoOtra.style.display = (valor === 'OTRA') ? 'block' : 'none';
+            }
+            guardarCaracterizacionLocal();
+            actualizarProgresoCaracterizacion();
+        }
+
+        function actualizarProgresoCaracterizacion() {
+            const badge = document.getElementById('progreso_caracterizacion');
+            if (!badge) return;
+
+            const campos = [
+                document.getElementById('rango_edad'),
+                document.getElementById('estrato'),
+                document.getElementById('grupo_poblacional'),
+                document.getElementById('sede'),
+                document.getElementById('jornada'),
+                document.getElementById('nivel_formacion')
+            ];
+
+            let completos = 0;
+            campos.forEach((el) => {
+                if (!el) return;
+                if (el.id === 'sede') {
+                    if (el.value === 'OTRA') {
+                        const otra = document.getElementById('otra_sede');
+                        if (otra && otra.value.trim() !== '') completos++;
+                    } else if (el.value && el.value.trim() !== '') {
+                        completos++;
+                    }
+                } else if (el.value && el.value.trim() !== '') {
+                    completos++;
+                }
+            });
+
+            badge.textContent = `${completos} / 6`;
+            badge.classList.toggle('completo', completos === 6);
+        }
+
+        // Movilidad suave en el subtítulo del encabezado
+        (function initSubtituloDinamico() {
+            const subtituloEl = document.getElementById('subtitulo_header');
+            if (!subtituloEl) return;
+
+            const frases = [
+                'Evaluación de Instructores',
+                'Calidad Académica • SENA',
+                'Tu opinión fortalece la formación'
+            ];
+            let idx = 0;
+
+            setInterval(() => {
+                idx = (idx + 1) % frases.length;
+                subtituloEl.classList.remove('visible-frase');
+                subtituloEl.classList.add('ocultando-frase');
+
+                setTimeout(() => {
+                    subtituloEl.textContent = frases[idx];
+                    subtituloEl.classList.remove('ocultando-frase');
+                    subtituloEl.classList.add('visible-frase');
+                }, 260);
+            }, 4200);
+        })();
+
+        // Carrusel automático en todo el recuadro derecho del encabezado
+        (function initGaleriaHeaderSena() {
+            const slides = Array.from(document.querySelectorAll('.header-slide-img'));
+            if (slides.length <= 1) return;
+
+            let current = 0;
+            setInterval(() => {
+                slides[current].classList.remove('active');
+                current = (current + 1) % slides.length;
+                slides[current].classList.add('active');
+            }, 4200);
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const idsCampos = ['rango_edad', 'estrato', 'grupo_poblacional', 'sede', 'otra_sede', 'jornada', 'nivel_formacion'];
+            idsCampos.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', () => {
+                        guardarCaracterizacionLocal();
+                        actualizarProgresoCaracterizacion();
+                    });
+                    el.addEventListener('input', () => {
+                        guardarCaracterizacionLocal();
+                        actualizarProgresoCaracterizacion();
+                    });
+                }
+            });
+
+            cargarCaracterizacionGuardada();
+
+            // Observa si home.js actualiza #lbl_cedula tras consultar al aprendiz y solo rellena si está vacío
+            const lblCedula = document.getElementById('lbl_cedula');
+            if (lblCedula) {
+                const observer = new MutationObserver(() => {
+                    const algunoVacio = ['rango_edad', 'estrato', 'grupo_poblacional', 'sede', 'jornada', 'nivel_formacion']
+                        .some((id) => {
+                            const el = document.getElementById(id);
+                            return el && !el.value;
+                        });
+                    if (algunoVacio) {
+                        cargarCaracterizacionGuardada();
+                    }
+                });
+                observer.observe(lblCedula, { childList: true, characterData: true, subtree: true });
+            }
+        });
+
+        function obtenerDatosCaracterizacion() {
+            const sedeEl = document.getElementById('sede');
+            const otraSedeEl = document.getElementById('otra_sede');
+            const sede = sedeEl ? sedeEl.value : '';
+            const otraSede = otraSedeEl ? otraSedeEl.value : '';
+
+            return {
+                rango_edad: document.getElementById('rango_edad') ? document.getElementById('rango_edad').value : '',
+                estrato: document.getElementById('estrato') ? document.getElementById('estrato').value : '',
+                grupo_poblacional: document.getElementById('grupo_poblacional') ? document.getElementById('grupo_poblacional').value : '',
+                sede: (sede === 'OTRA') ? otraSede : sede,
+                otra_sede: (sede === 'OTRA') ? otraSede : '',
+                jornada: document.getElementById('jornada') ? document.getElementById('jornada').value : '',
+                nivel_formacion: document.getElementById('nivel_formacion') ? document.getElementById('nivel_formacion').value : ''
+            };
+        }
+
+        function saludarMascota() {
+            const mensajes = [
+                "¡Mucho éxito en tu proceso formativo en el SENA! 🚀",
+                "Recuerda completar todos los campos obligatorios. 📌",
+                "¡Tus evaluaciones ayudan a mejorar la calidad de la formación! ⭐",
+                "Estoy aquí para guiarte paso a paso. 😊"
+            ];
+            const mensajeAleatorio = mensajes[Math.floor(Math.random() * mensajes.length)];
+            const cajaMensaje = document.getElementById('asistente_mensaje');
+            if (cajaMensaje) {
+                cajaMensaje.innerText = mensajeAleatorio;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo Dinámico de Encuestas - SENA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+
+    <div class="login-split-screen">
+
+        <!-- IZQUIERDA: CARRUSEL DE IMÁGENES DEL SENA -->
+        <section class="sena-carousel-side" aria-label="Carrusel Institucional SENA">
+            <div class="sena-top-badge">
+                <i class="fa-solid fa-leaf"></i>
+                <span>SENA • Centro de Manufactura Textil y Cuero</span>
+            </div>
+
+            <div class="sena-slides-container">
+                <div class="sena-slide active"
+                     data-tag="Comunidad Aprendiz"
+                     data-title="Aprendices SENA comprometidos con la excelencia"
+                     data-desc="Participa en la evaluación de instructores y aporta a la calidad de nuestros ambientes de formación.">
+                    <img src="{{ url_for('static', filename='img/sena1.webp') }}"
+                         onerror="this.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=80'"
+                         alt="Aprendices con camisa del SENA en formación">
+                </div>
+
+                <div class="sena-slide"
+                     data-tag="Formación Técnica y Tecnológica"
+                     data-title="Trabajo en equipo y vocación de servicio"
+                     data-desc="Tu respuesta es clave para fortalecer los procesos académicos de cada ficha y programa.">
+                    <img src="{{ url_for('static', filename='img/sena2.webp') }}"
+                         onerror="this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80'"
+                         alt="Grupo de aprendices SENA colaborando">
+                </div>
+
+                <div class="sena-slide"
+                     data-tag="SENA ADSO"
+                     data-title="Innovación digital al servicio del centro"
+                     data-desc="Plataforma desarrollada por aprendices de Análisis y Desarrollo de Software para agilizar la gestión institucional.">
+                    <img src="{{ url_for('static', filename='img/sena3.webp') }}"
+                         onerror="this.src='https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1400&q=80'"
+                         alt="Ambientes de formación tecnológica SENA">
+                </div>
+            </div>
+
+            <div class="sena-carousel-overlay"></div>
+
+            <!-- CURVA DIVISORIA ENTRE CARRUSEL Y LOGIN -->
+            <svg class="sena-curve-divider" viewBox="0 0 120 1000" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M120,0 L120,1000 L35,1000 C95,820 5,640 55,480 C105,320 10,150 65,0 Z" />
+            </svg>
+
+            <div class="sena-carousel-caption">
+                <span class="sena-slide-tag" id="senaSlideTag">Comunidad Aprendiz</span>
+                <h2 id="senaSlideTitle">Aprendices SENA comprometidos con la excelencia</h2>
+                <p id="senaSlideDesc">Participa en la evaluación de instructores y aporta a la calidad de nuestros ambientes de formación.</p>
+
+                <div class="sena-carousel-controls">
+                    <div class="sena-carousel-dots" id="senaCarouselDots"></div>
+                    <div class="sena-carousel-arrows">
+                        <button type="button" class="sena-arrow-btn" id="senaPrevBtn" aria-label="Anterior">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="sena-arrow-btn" id="senaNextBtn" aria-label="Siguiente">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DERECHA: FORMULARIO DE LOGIN Y PIE DE PÁGINA -->
+        <main class="login-form-side">
+            <div class="login-container">
+                <!-- Cabecera -->
+                <div class="logo-icon">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+                <h2>Módulo Dinámico<br>de Encuestas</h2>
+                <p>Inicia sesión con tu usuario y contraseña</p>
+
+                <!-- Formulario Unificado de Login -->
+                <form id="loginForm" onsubmit="realizarLogin(event)">
+                    <!-- Alerta visual integrada en la interfaz -->
+                    <div id="alerta-error" class="alert-custom">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span id="texto-alerta">Usuario o contraseña incorrectos.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usuario">Usuario o Cédula</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user icon-left"></i>
+                            <input type="text" id="usuario" class="form-control" placeholder="Ingresa tu cédula o usuario" maxlength="20" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Contraseña</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock icon-left"></i>
+                            <input type="password" id="password" class="form-control" placeholder="Ingresa tu contraseña" maxlength="20" required>
+                            <i class="fa-solid fa-eye icon-right" onclick="togglePassword()" id="eye-icon"></i>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn_ingresar_sistema" class="btn-submit">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Ingresar al Sistema
+                    </button>
+                </form>
+            </div>
+
+            <!-- Enlaces interactivos en el pie de página -->
+            <div class="footer-links-wrapper">
+                <div class="footer-security" onclick="abrirModalConfidencialidad()" title="Haz clic para leer la política completa">
+                    <i class="fa-solid fa-lock" style="color: #006633;"></i>
+                    <span class="security-link">Tus datos están protegidos y son confidenciales</span>
+                </div>
+                <div class="footer-credits-container">
+                    <i class="fa-solid fa-code" style="color: #39A900;"></i>
+                    <span class="credits-link" onclick="abrirModalCreditos()">Créditos</span> | SENA ADSO
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- MÓDULO DE CARGA ALUSIVO AL SENA -->
+    <div id="sena-login-loader" role="status" aria-live="polite" aria-hidden="true">
+        <div class="sena-loader-card">
+            <div class="sena-loader-ring-wrap">
+                <div class="sena-loader-ring"></div>
+                <div class="sena-loader-emblem">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+            </div>
+            <h3 class="sena-loader-title">Verificando credenciales...</h3>
+            <p class="sena-loader-subtitle">SENA • Centro de Manufactura Textil y Cuero</p>
+            <div class="sena-loader-progress">
+                <div class="sena-loader-progress-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de lógica de UI, Carrusel, Login y Modales -->
+    <script>
+        const DURACION_LOADER_MS = 1200; // Duración visible del loader al autenticar (en ms)
+
+        function esperar(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        // Inicializar Carrusel del SENA
+        (function initSenaCarousel() {
+            const slides = Array.from(document.querySelectorAll('.sena-slide'));
+            const dotsContainer = document.getElementById('senaCarouselDots');
+            const tagEl = document.getElementById('senaSlideTag');
+            const titleEl = document.getElementById('senaSlideTitle');
+            const descEl = document.getElementById('senaSlideDesc');
+            const prevBtn = document.getElementById('senaPrevBtn');
+            const nextBtn = document.getElementById('senaNextBtn');
+
+            if (!slides.length || !dotsContainer) return;
+
+            let currentIndex = 0;
+            let timer = null;
+
+            slides.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'sena-dot' + (idx === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', `Imagen ${idx + 1}`);
+                dot.addEventListener('click', () => {
+                    showSlide(idx);
+                    restartTimer();
+                });
+                dotsContainer.appendChild(dot);
+            });
+
+            const dots = Array.from(document.querySelectorAll('.sena-dot'));
+
+            function showSlide(index) {
+                slides[currentIndex].classList.remove('active');
+                if (dots[currentIndex]) dots[currentIndex].classList.remove('active');
+
+                currentIndex = (index + slides.length) % slides.length;
+
+                const activeSlide = slides[currentIndex];
+                activeSlide.classList.add('active');
+                if (dots[currentIndex]) dots[currentIndex].classList.add('active');
+
+                if (tagEl) tagEl.textContent = activeSlide.dataset.tag || '';
+                if (titleEl) titleEl.textContent = activeSlide.dataset.title || '';
+                if (descEl) descEl.textContent = activeSlide.dataset.desc || '';
+            }
+
+            function nextSlide() {
+                showSlide(currentIndex + 1);
+            }
+
+            function prevSlide() {
+                showSlide(currentIndex - 1);
+            }
+
+            function restartTimer() {
+                clearInterval(timer);
+                timer = setInterval(nextSlide, 5000);
+            }
+
+            if (nextBtn) {
+                nextBtn.addEventListener('click', () => {
+                    nextSlide();
+                    restartTimer();
+                });
+            }
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', () => {
+                    prevSlide();
+                    restartTimer();
+                });
+            }
+
+            restartTimer();
+        })();
+
+        // Mostrar/Ocultar contraseña
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('eye-icon');
+            if (!input || !icon) return;
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Control del módulo de carga SENA
+        function mostrarLoaderLogin() {
+            const loader = document.getElementById('sena-login-loader');
+            const btn = document.getElementById('btn_ingresar_sistema');
+            if (loader) {
+                loader.classList.add('is-visible');
+                loader.setAttribute('aria-hidden', 'false');
+            }
+            if (btn) btn.disabled = true;
+        }
+
+        function ocultarLoaderLogin() {
+            const loader = document.getElementById('sena-login-loader');
+            const btn = document.getElementById('btn_ingresar_sistema');
+            if (loader) {
+                loader.classList.remove('is-visible');
+                loader.setAttribute('aria-hidden', 'true');
+            }
+            if (btn) btn.disabled = false;
+        }
+
+        window.addEventListener('pageshow', ocultarLoaderLogin);
+
+        // Modal de Confidencialidad
+        function abrirModalConfidencialidad() {
+            const modalExistente = document.getElementById('modal_confidencialidad');
+            if (modalExistente) modalExistente.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'modal_confidencialidad';
+            overlay.className = 'modal-overlay-confidencial';
+
+            overlay.innerHTML = `
+                <div class="modal-box-confidencial">
+                    <h3><i class="fa-solid fa-shield-halved" style="color: #006633;"></i> Política de Confidencialidad y Protección de Datos</h3>
+
+                    <p>
+                        En cumplimiento de las normativas vigentes sobre protección de datos personales (en concordancia con el artículo 15 de la Constitución Política de Colombia sobre el derecho al <strong>Habeas Data</strong> y las directrices institucionales del SENA), este módulo establece los lineamientos bajo los cuales se recolecta, almacena y procesa la información de la comunidad académica.
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-circle-check" style="color: #39A900;"></i> 1. Finalidad y Uso de la Información</h4>
+                    <p>
+                        Los datos personales suministrados (números de documento, nombres, fichas y reportes de evaluación) son utilizados exclusivamente con fines académicos, de gestión institucional y de mejora continua en los programas de formación. Ninguna información individual será comercializada o utilizada para propósitos ajenos a la entidad.
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-circle-check" style="color: #39A900;"></i> 2. Anonimización y Tratamiento Estadístico</h4>
+                    <p>
+                        Para garantizar la libertad de expresión y la objetividad en las evaluaciones a instructores, los resultados se procesan de forma global, anonimizada y agregada en los reportes analíticos. Los administradores del sistema visualizan métricas generales sin comprometer la identidad individual del aprendiz que emite su concepto.
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-circle-check" style="color: #39A900;"></i> 3. Seguridad Tecnológica y Control de Acceso</h4>
+                    <p>
+                        La arquitectura del sistema descansa sobre una base de datos relacional robusta con restricciones estrictas de privilegios. Las credenciales de acceso de aprendices e instructores se encuentran protegidas mediante flujos de sesión controlados por el backend en Python (Flask).
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-circle-check" style="color: #39A900;"></i> 4. Derechos de los Titulares</h4>
+                    <p>
+                        Los usuarios matriculados tienen derecho a conocer, actualizar y rectificar sus datos básicos registrados en las fuentes institucionales, así como a verificar el estado de sus evaluaciones a través del módulo de control y contingencia autorizado para el rol administrativo.
+                    </p>
+
+                    <button type="button" class="btn-cerrar-modal" onclick="document.getElementById('modal_confidencialidad').remove()">Entendido</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        // Modal de Créditos
+        function abrirModalCreditos() {
+            const modalExistente = document.getElementById('modal_creditos');
+            if (modalExistente) modalExistente.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'modal_creditos';
+            overlay.className = 'modal-overlay-confidencial';
+
+            overlay.innerHTML = `
+                <div class="modal-box-confidencial modal-box-creditos">
+                    <h3><i class="fa-solid fa-laptop-code" style="color: #39A900;"></i> Créditos del Sistema</h3>
+
+                    <p>
+                        Este Módulo Dinámico de Encuestas es una solución tecnológica diseñada para optimizar los procesos de retroalimentación institucional, garantizando un flujo dinámico y seguro entre aprendices, instructores y administradores.
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-user-gear" style="color: #006633;"></i> Desarrollador Principal</h4>
+                    <p>
+                        <strong>Juan David Ospina Villalobos</strong><br>
+                        Programa: Análisis y Desarrollo de Software (ADSO)<br>
+                        Centro de Formación: Centro de Manufactura Textil y Cuero<br>
+                        Institución: Servicio Nacional de Aprendizaje (SENA)
+                    </p>
+
+                    <h4 class="modal-subtitle"><i class="fa-solid fa-layer-group" style="color: #006633;"></i> Arquitectura y Tecnologías</h4>
+                    <p>
+                        <strong>Backend:</strong> Python con Flask, gestión de sesiones seguras y procesamiento masivo.<br>
+                        <strong>Base de Datos:</strong> SQLite relacional local.<br>
+                        <strong>Frontend:</strong> HTML5, CSS3 moderno, JavaScript asíncrono e Iconografía Font Awesome.<br>
+                        <strong>Soporte de Datos:</strong> Automatización de importación y exportación de reportes institucionales en Excel.
+                    </p>
+
+                    <button type="button" class="btn-cerrar-modal" onclick="document.getElementById('modal_creditos').remove()">Cerrar</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        // Lógica de validación unificada con Flask y control de longitud
+        async function realizarLogin(e) {
+            e.preventDefault();
+            const usuarioInput = document.getElementById('usuario');
+            const passwordInput = document.getElementById('password');
+            const alertaDiv = document.getElementById('alerta-error');
+            const textoAlerta = document.getElementById('texto-alerta');
+
+            const usuario = usuarioInput ? usuarioInput.value.trim() : '';
+            const password = passwordInput ? passwordInput.value.trim() : '';
+
+            if (!usuario || !password) return;
+
+            if (alertaDiv) alertaDiv.style.display = 'none';
+
+            // Validación adicional de longitud en JS (máximo 20 caracteres)
+            if (usuario.length > 20 || password.length > 20) {
+                if (textoAlerta) {
+                    textoAlerta.innerText = "El usuario y la contraseña no deben superar los 20 caracteres.";
+                }
+                if (alertaDiv) alertaDiv.style.display = 'flex';
+                return;
+            }
+
+            mostrarLoaderLogin();
+
+            try {
+                const response = await fetch('/verificar_login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario: usuario, password: password })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    if (alertaDiv) alertaDiv.style.display = 'none';
+                    if (data.tipo === 'aprendiz') {
+                        sessionStorage.setItem('cedula_busqueda', usuario);
+                    }
+                    await esperar(DURACION_LOADER_MS);
+                    window.location.href = data.redirect;
+                } else {
+                    ocultarLoaderLogin();
+                    if (textoAlerta) {
+                        textoAlerta.innerText = data.message || "Usuario o contraseña incorrectos.";
+                    }
+                    if (alertaDiv) alertaDiv.style.display = 'flex';
+                }
+            } catch (err) {
+                console.error("Error:", err);
+                ocultarLoaderLogin();
+                if (textoAlerta) {
+                    textoAlerta.innerText = "Error al conectar con el servidor.";
+                }
+                if (alertaDiv) alertaDiv.style.display = 'flex';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENA - Evaluación de Instructor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/evaluar.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --sena-green: #39A900;
+            --sena-green-dark: #2a7d00;
+            --sena-green-soft: rgba(57, 169, 0, 0.11);
+            --sena-navy: #00324D;
+            --sena-border: #e2e8f0;
+            --sena-bg-soft: #f8fafc;
+        }
+
+        html, body {
+            min-height: 100vh !important;
+            margin: 0 !important;
+            padding: 30px 20px !important;
+            background:
+                linear-gradient(135deg, rgba(0, 50, 77, 0.28) 0%, rgba(57, 169, 0, 0.16) 100%),
+                url("{{ url_for('static', filename='img/fondo_docentes2.0.webp') }}") no-repeat center center fixed !important;
+            background-size: cover !important;
+        }
+
+        .contenedor {
+            border-top: 6px solid var(--sena-green) !important;
+            border-radius: 14px !important;
+            box-shadow: 0 14px 34px rgba(0, 33, 51, 0.22) !important;
+        }
+
+        .sena-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .sena-badge-inst {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--sena-green-soft);
+            color: var(--sena-green-dark);
+            border: 1px solid rgba(57, 169, 0, 0.3);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            max-width: 100%;
+        }
+
+        .sena-step-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--sena-navy);
+        }
+
+        .sena-step-pill {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+            transition: all 0.2s ease;
+        }
+
+        .sena-step-pill.activo-pill {
+            background: var(--sena-green);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(57, 169, 0, 0.28);
+        }
+
+        .info-header {
+            background: linear-gradient(135deg, var(--sena-navy) 0%, #004b73 100%) !important;
+            border-left: 5px solid var(--sena-green) !important;
+            border-radius: 10px !important;
+        }
+
+        .info-header strong {
+            color: #a3e635;
+        }
+
+        .escala-ayuda-box {
+            background: var(--sena-bg-soft);
+            border: 1px solid var(--sena-border);
+            border-left: 4px solid var(--sena-green);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 14px;
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.45;
+        }
+
+        .nav-paso-acciones {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-paso-acciones.entre-botones {
+            justify-content: space-between;
+        }
+
+        #tabla_evaluacion thead th {
+            background-color: var(--sena-navy) !important;
+            border-bottom: 2px solid var(--sena-green);
+        }
+
+        #tabla_evaluacion tbody tr:hover {
+            background-color: var(--sena-green-soft) !important;
+        }
+
+        #tabla_evaluacion input[type="radio"],
+        .radio-group input[type="radio"] {
+            accent-color: var(--sena-green);
+            cursor: pointer;
+        }
+
+        .radio-group label:has(input[type="radio"]:checked) {
+            color: var(--sena-green-dark);
+            font-weight: 600;
+        }
+
+        .btn-enviar {
+            background: var(--sena-green) !important;
+        }
+
+        .btn-enviar:hover {
+            background: var(--sena-green-dark) !important;
+        }
+
+        .btn-atras {
+            background: #475569 !important;
+        }
+
+        .btn-atras:hover {
+            background: #334155 !important;
+        }
+
+        @media (max-width: 768px) {
+            html, body {
+                padding: 16px 12px !important;
+                background-attachment: scroll !important;
+            }
+        }
+
+        @media (max-width: 540px) {
+            html, body {
+                padding: 12px 10px !important;
+            }
+
+            .nav-paso-acciones,
+            .nav-paso-acciones.entre-botones {
+                flex-direction: column-reverse;
+                gap: 8px;
+            }
+
+            .nav-paso-acciones .btn-nav {
+                width: 100%;
+                margin-top: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <div class="sena-top-bar">
+        <span class="sena-badge-inst">
+            <i class="fa-solid fa-graduation-cap"></i> SENA · Evaluación Formativa de Instructores
+        </span>
+        <div class="sena-step-indicator" aria-label="Progreso de la evaluación">
+            <span id="pill_paso1" class="sena-step-pill activo-pill">Paso 1 de 3</span>
+            <span id="pill_paso2" class="sena-step-pill">Paso 2 de 3</span>
+            <span id="pill_paso3" class="sena-step-pill">Paso 3 de 3</span>
+        </div>
+    </div>
+
+    <h1><i class="fa-solid fa-clipboard-user"></i> Evaluación Docente</h1>
+    
+    <div class="info-header">
+        <p><strong>Aprendiz:</strong> <span id="lbl_nombre_aprendiz"></span></p>
+        <p><strong>Ficha:</strong> <span id="lbl_ficha_aprendiz"></span></p>
+        <p><strong>Instructor a evaluar:</strong> <span id="lbl_instructor_nombre"></span></p>
+    </div>
+    
+    <!-- PASO 1 -->
+    <div id="paso1" class="seccion activo">
+        <h2>Desempeño del Instructor</h2>
+        <div class="escala-ayuda-box">
+            <strong>20. Califique cada afirmación según su nivel de satisfacción, donde:</strong>
+            (1 = Insatisfecho, 2 = Ni satisfecho ni insatisfecho, 3 = Satisfecho, 4 = No aplica)
+        </div>
+        <div class="tabla-scroll-responsive">
+            <table id="tabla_evaluacion">
+                <thead>
+                    <tr>
+                        <th>Afirmación</th>
+                        <th>1</th>
+                        <th>2</th>
+                        <th>3</th>
+                        <th>4</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="nav-paso-acciones">
+            <button type="button" class="btn-nav" onclick="navegar(2)">Siguiente <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <!-- PASO 2 -->
+    <div id="paso2" class="seccion">
+        <h2>Seguimiento y Retroalimentación</h2>
+        <label>21. ¿El instructor evaluó mis evidencias y actividades de aprendizaje de manera oportuna, brindando retroalimentación / plan de mejoramiento que contribuyó a mi proceso de formación? *</label>
+        <div class="radio-group">
+            <label><input type="radio" name="p21" value="Si"> Sí</label>
+            <label><input type="radio" name="p21" value="No"> No</label>
+        </div>
+
+        <label>22. ¿El instructor ha consultado en SENA SofiaPlus sus juicios de evaluación durante este trimestre? *</label>
+        <div class="radio-group">
+            <label><input type="radio" name="p22" value="Si"> Sí</label>
+            <label><input type="radio" name="p22" value="No"> No</label>
+            <label><input type="radio" name="p22" value="N/A"> No tengo información suficiente</label>
+        </div>
+        
+        <div class="nav-paso-acciones entre-botones">
+            <button type="button" class="btn-nav btn-atras" onclick="navegar(1)"><i class="fa-solid fa-arrow-left"></i> Atrás</button>
+            <button type="button" class="btn-nav" onclick="navegar(3)">Siguiente <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <!-- PASO 3 -->
+    <div id="paso3" class="seccion">
+        <h2>Observaciones y Reportes</h2>
+        <label>23. Si lo desea, mencione aspectos del desempeño del instructor que hayan contribuido positivamente a su proceso de aprendizaje.</label>
+        <textarea id="aspectos_positivos" rows="3" placeholder="Escriba su respuesta aquí..."></textarea>
+        
+        <label>24. ¿Desea reportar alguna situación relacionada con el instructor evaluado, como incumplimientos, conductas inapropiadas, conflictos, posibles vulneraciones éticas o cualquier otra situación que considere importante informar? *</label>
+        <div class="radio-group">
+            <label><input type="radio" name="p24" value="Si" onclick="toggleSituacion(true)"> Sí</label>
+            <label><input type="radio" name="p24" value="No" onclick="toggleSituacion(false)"> No</label>
+        </div>
+        
+        <div id="panel_situacion">
+            <label>25. Si reporta una situación de riesgo, indique el tipo de situación:</label>
+            <select id="tipo_situacion" onchange="mostrarDescripcion()">
+                <option value="N/A">Seleccione una opción...</option>
+                <option value="Comportamental">Comportamental</option>
+                <option value="Disciplinaria">Disciplinaria</option>
+                <option value="Pedagogica">Pedagógica / Metodológica</option>
+                <option value="Tecnica">Técnica / Académica</option>
+                <option value="Comunicacional">Comunicacional</option>
+                <option value="Administrativa">Administrativa / Organizativa</option>
+                <option value="Etica">Ética e Integridad</option>
+            </select>
+        </div>
+
+        <div id="panel_descripcion">
+            <label>26. Describa la situación:</label>
+            <textarea id="descripcion_situacion" rows="3" placeholder="Escriba su descripción detallada aquí..."></textarea>
+        </div>
+        
+        <div class="nav-paso-acciones entre-botones">
+            <button type="button" class="btn-nav btn-atras" onclick="navegar(2)"><i class="fa-solid fa-arrow-left"></i> Atrás</button>
+            <button type="button" id="btn_enviar" class="btn-nav btn-enviar" onclick="enviarTodaLaEncuesta()"><i class="fa-solid fa-paper-plane"></i> Finalizar y Enviar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const criterios = [
+        "Explicó los temas de manera clara y comprensible", 
+        "Utilizó ejemplos y estrategias que facilitaron el aprendizaje.",
+        "Demostró dominio de los temas impartidos.", 
+        "Presentó actualizados los contenidos y materiales de formación.",
+        "Generó relaciones respetuosas y cordiales con los aprendices.", 
+        "Fomentó un ambiente de respeto, inclusión y participación.",
+        "Mostró disposición para escuchar y orientar a los aprendices.", 
+        "Planificó las actividades de formación.",
+        "Gestionó los tiempos y el desarrollo de las actividades.", 
+        "Actuó con imparcialidad y respeto hacia todos los aprendices.",
+        "Aplicó instrumentos de evaluación en las sesiones de formación"
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('lbl_nombre_aprendiz').innerText = sessionStorage.getItem('nombre_aprendiz') || 'Aprendiz';
+        
+        const fichaGuardada = sessionStorage.getItem('ficha_aprendiz') || document.getElementById('lbl_ficha')?.innerText;
+        document.getElementById('lbl_ficha_aprendiz').innerText = (fichaGuardada && fichaGuardada !== '-') ? fichaGuardada : 'Sin ficha';
+        
+        document.getElementById('lbl_instructor_nombre').innerText = sessionStorage.getItem('instructor_seleccionado') || 'Instructor';
+        
+        const tbody = document.querySelector("#tabla_evaluacion tbody");
+        criterios.forEach((c, i) => {
+            tbody.innerHTML += `<tr><td><strong>${i + 1}.</strong> ${c}</td>${[1,2,3,4].map(v => `<td style="text-align: center;"><input type="radio" name="i${i+1}" value="${v}"></td>`).join('')}</tr>`;
+        });
+
+        actualizarIndicadorPaso(1);
+    });
+
+    function actualizarIndicadorPaso(paso) {
+        [1, 2, 3].forEach(n => {
+            const pill = document.getElementById('pill_paso' + n);
+            if (pill) {
+                pill.classList.toggle('activo-pill', n === paso);
+            }
+        });
+    }
+
+    function toggleSituacion(mostrar) { 
+        document.getElementById('panel_situacion').style.display = mostrar ? 'block' : 'none'; 
+        if(!mostrar) document.getElementById('panel_descripcion').style.display = 'none';
+    }
+
+    function mostrarDescripcion() {
+        const sel = document.getElementById('tipo_situacion').value;
+        document.getElementById('panel_descripcion').style.display = (sel !== 'N/A') ? 'block' : 'none';
+    }
+    
+    function navegar(paso) { 
+        document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activo')); 
+        document.getElementById('paso' + paso).classList.add('activo'); 
+        actualizarIndicadorPaso(paso);
+        window.scrollTo(0,0); 
+    }
+
+    function confirmarEnvioEvaluacionCustom() {
+        return new Promise((resolve) => {
+            const modalExistente = document.getElementById('modal_confirmacion_custom');
+            if (modalExistente) modalExistente.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'modal_confirmacion_custom';
+            overlay.className = 'modal-overlay';
+
+            const caja = document.createElement('div');
+            caja.className = 'modal-caja';
+
+            caja.innerHTML = `
+                <h3 class="modal-titulo">Confirmar envío</h3>
+                <p class="modal-mensaje">¿Está seguro de enviar esta evaluación?</p>
+                <div class="modal-botones">
+                    <button type="button" id="btn_cancelar_custom" class="modal-btn-cancelar">Cancelar</button>
+                    <button type="button" id="btn_aceptar_custom" class="modal-btn-aceptar">Aceptar</button>
+                </div>
+            `;
+
+            overlay.appendChild(caja);
+            document.body.appendChild(overlay);
+
+            document.getElementById('btn_aceptar_custom').onclick = () => {
+                overlay.remove();
+                resolve(true);
+            };
+
+            document.getElementById('btn_cancelar_custom').onclick = () => {
+                overlay.remove();
+                resolve(false);
+            };
+        });
+    }
+
+    function mostrarAlertaExitoCustom(mensaje, callback) {
+        const modalExistente = document.getElementById('modal_exito_custom');
+        if (modalExistente) modalExistente.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'modal_exito_custom';
+        overlay.className = 'modal-overlay';
+
+        const caja = document.createElement('div');
+        caja.className = 'modal-caja';
+
+        caja.innerHTML = `
+            <h3 class="modal-titulo-exito">¡Éxito!</h3>
+            <p class="modal-mensaje">${mensaje}</p>
+            <button type="button" id="btn_ok_custom" class="modal-btn-ok">Aceptar</button>
+        `;
+
+        overlay.appendChild(caja);
+        document.body.appendChild(overlay);
+
+        document.getElementById('btn_ok_custom').onclick = () => {
+            overlay.remove();
+            if (callback) callback();
+        };
+    }
+
+    async function enviarTodaLaEncuesta() {
+        for (let i = 1; i <= 11; i++) {
+            if (!document.querySelector(`input[name="i${i}"]:checked`)) {
+                alert("Por favor, responda la afirmación #" + i + " de la tabla en el paso 1.");
+                navegar(1);
+                return;
+            }
+        }
+        if (!document.querySelector('input[name="p21"]:checked')) {
+            alert("Por favor, responda la pregunta 21 en el paso 2.");
+            navegar(2);
+            return;
+        }
+        if (!document.querySelector('input[name="p22"]:checked')) {
+            alert("Por favor, responda la pregunta 22 en el paso 2.");
+            navegar(2);
+            return;
+        }
+        const p24 = document.querySelector('input[name="p24"]:checked');
+        if (!p24) {
+            alert("Por favor, responda la pregunta 24 en el paso 3.");
+            navegar(3);
+            return;
+        }
+        if (p24.value === "Si") {
+            if (document.getElementById('tipo_situacion').value === "N/A") {
+                alert("Por favor, seleccione el tipo de situación en la pregunta 25.");
+                navegar(3);
+                return;
+            }
+            if (!document.getElementById('descripcion_situacion').value.trim()) {
+                alert("Por favor, describa la situación en la pregunta 26.");
+                navegar(3);
+                return;
+            }
+        }
+
+        const confirmado = await confirmarEnvioEvaluacionCustom();
+        if (!confirmado) return;
+        
+        const datos = {
+            cedula_aprendiz: sessionStorage.getItem('cedula_busqueda'),
+            nombre_aprendiz: sessionStorage.getItem('nombre_aprendiz'),
+            ficha_aprendiz: sessionStorage.getItem('ficha_aprendiz'),
+            instructor_id: new URLSearchParams(window.location.search).get('instructor_id'),
+            instructor_evaluado: sessionStorage.getItem('instructor_seleccionado'),
+            ...JSON.parse(sessionStorage.getItem('caracterizacion_aprendiz') || '{}'),
+            ...Object.fromEntries(Array.from({length: 11}, (_, i) => [`i${i+1}`, document.querySelector(`input[name="i${i+1}"]:checked`).value])),
+            evaluacion_oportuna: document.querySelector('input[name="p21"]:checked')?.value,
+            consulta_sofia: document.querySelector('input[name="p22"]:checked')?.value,
+            aspectos_positivos: document.getElementById('aspectos_positivos').value,
+            reporta_situacion: p24.value,
+            tipo_situacion: document.getElementById('tipo_situacion').value,
+            reporta_situacion_texto: document.getElementById('descripcion_situacion').value
+        };
+
+        try {
+            const response = await fetch('/guardar_encuesta', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+            });
+            const res = await response.json();
+            if (res.status === "success") {
+                mostrarAlertaExitoCustom("¡Evaluación enviada exitosamente!", () => {
+                    window.location.href = "/home";
+                });
+            } else { 
+                alert("Error al guardar en la base de datos: " + (res.message || '')); 
+            }
+        } catch (e) { 
+            alert("Error de conexión con el servidor."); 
+        }
+    }
+</script>
+</body>
+</html>

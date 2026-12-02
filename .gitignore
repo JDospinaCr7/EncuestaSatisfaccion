@@ -1,0 +1,18 @@
+# Entorno virtual y carpetas de Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+
+# Bases de datos locales
+encuestas.db
+*.sqlite3
+
+# Archivos de configuración de editores
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

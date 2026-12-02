@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENA - Panel de Administración</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_panel.css') }}">
+    <style>
+        .drop-zone.cargado-exito {
+            border-color: #16a34a !important;
+            background-color: rgba(22, 163, 74, 0.1) !important;
+            color: #15803d !important;
+        }
+        .tema-oscuro-admin .drop-zone.cargado-exito {
+            background-color: rgba(34, 197, 94, 0.16) !important;
+            color: #86efac !important;
+        }
+        .drop-zone.cargado-exito .drop-icon {
+            color: #16a34a !important;
+            font-size: 2.3rem;
+        }
+        .drop-zone.cargado-exito.instructor {
+            border-color: #ea580c !important;
+            background-color: rgba(234, 88, 12, 0.1) !important;
+            color: #c2410c !important;
+        }
+        .tema-oscuro-admin .drop-zone.cargado-exito.instructor {
+            background-color: rgba(234, 88, 12, 0.18) !important;
+            color: #fdba74 !important;
+        }
+        .drop-zone.cargado-exito.instructor .drop-icon {
+            color: #ea580c !important;
+        }
+        .estado-guardado-aprendiz {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: rgba(57, 169, 0, 0.12);
+            border: 1px solid rgba(57, 169, 0, 0.45);
+            color: #15803d;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .tema-oscuro-admin .estado-guardado-aprendiz {
+            background: rgba(57, 169, 0, 0.18);
+            color: #86efac;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="admin-shell">
+        <!-- Barra Lateral Izquierda Formal: ícono de planta recarga datos sin cerrar sesión -->
+        <aside class="admin-sidebar" aria-label="Navegación del panel">
+            <button type="button"
+                    class="sidebar-logo"
+                    id="btn_planta_recargar"
+                    onclick="refrescarSistemaPlanta(this)"
+                    title="Actualizar sistema (consultar nuevas encuestas y registros)">
+                <i class="fa-solid fa-seedling"></i>
+            </button>
+
+            <button type="button" class="sidebar-btn active" id="nav_btn_panel" onclick="irASeccion('sec_resumen', this)" title="Resumen y Resultados">
+                <i class="fa-solid fa-table-cells-large"></i>
+            </button>
+
+            <button type="button" class="sidebar-btn" id="nav_btn_directorios" onclick="irASeccion('sec_directorios', this)" title="Directorios de Aprendices e Instructores">
+                <i class="fa-solid fa-user-group"></i>
+            </button>
+
+            <button type="button" class="sidebar-btn" id="nav_btn_admins" onclick="irASeccion('sec_usuarios_admin', this)" title="Usuarios Administradores">
+                <i class="fa-solid fa-user-shield"></i>
+            </button>
+
+            <button type="button" class="sidebar-btn" id="nav_btn_cargas" onclick="irASeccion('sec_cargas_excel', this)" title="Actualizar Bases en Excel">
+                <i class="fa-solid fa-file-arrow-up"></i>
+            </button>
+
+            <button type="button" class="sidebar-btn" onclick="descargarExcel()" title="Descargar Reporte Excel">
+                <i class="fa-solid fa-file-excel"></i>
+            </button>
+
+            <div class="sidebar-bottom">
+                <button type="button" class="sidebar-btn" id="btn_config_tema_admin" onclick="abrirModalConfigTema()" title="Configuración de Tema (Claro / Oscuro)">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+                <button type="button" class="sidebar-btn" onclick="window.location.href='/'" title="Salir al Inicio">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Contenido Principal -->
+        <div class="admin-main-content">
+            <!-- Cabecera Superior Institucional -->
+            <div class="header">
+                <div class="header-logo-title">
+                    <img src="/static/img/admin.png" alt="Logo SENA Admin" onerror="this.onerror=null; this.src='img/admin.png';">
+                    <div>
+                        <h1>Módulo de Administración - Sistema de Encuestas</h1>
+                        <span class="header-subtitle" id="subtitulo_vista_actual">PANEL DE CONTROL Y ANALÍTICA</span>
+                    </div>
+                </div>
+                
+                <div class="header-right-actions">
+                    <div class="admin-badge-pill" onclick="abrirModalPerfil()" title="Ver detalles de cuenta">
+                        <span class="pill-avatar"><i class="fa-solid fa-shield-halved"></i></span>
+                        <div class="pill-info">
+                            <strong>Modo Administrador</strong>
+                            <small>ACCESO POR CLAVE SEGURO</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Metadatos Institucionales Interactiva -->
+            <div class="sub-header-meta">
+                <div class="meta-left">
+                    <span class="meta-pill meta-interactive" onclick="abrirModalSede()"><i class="fa-solid fa-house-chimney"></i> Sede Principal <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 4px;"></i></span>
+                    <span class="meta-separator">/</span>
+                    <span class="meta-pill meta-interactive" onclick="abrirModalCentro()"><i class="fa-solid fa-building-columns"></i> Centro de Manufactura Textil y Cuero <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 4px;"></i></span>
+                    <span class="meta-separator">/</span>
+                    <span class="meta-tag-auth"><i class="fa-solid fa-circle-check"></i> Sesión Autorizada por Clave</span>
+                </div>
+                <div class="meta-right">
+                    <span><i class="fa-solid fa-database"></i> BD: MySQL (encuesta_sena)</span>
+                    <span class="meta-separator">|</span>
+                    <span><i class="fa-regular fa-clock"></i> Sistema Activo</span>
+                    <span class="meta-separator">|</span>
+                    <span class="meta-link-details" onclick="abrirModalPerfil()"><i class="fa-solid fa-circle-info"></i> Ayuda / Detalles</span>
+                </div>
+            </div>
+
+            <div class="container">
+
+                <!-- VISTA 1: ESTADÍSTICAS, BÚSQUEDA DE APRENDIZ Y EVALUACIONES REGISTRADAS -->
+                <div id="sec_resumen" class="vista-panel vista-block activa">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                            <div class="stat-info">
+                                <h4>Total Encuestas</h4>
+                                <span id="stat_total_encuestas">0</span>
+                                <small class="stat-badge-sub">Completadas</small>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-blue"><i class="fa-solid fa-users"></i></div>
+                            <div class="stat-info">
+                                <h4>Aprendices Participantes</h4>
+                                <span id="stat_total_aprendices">0</span>
+                                <small class="stat-badge-sub stat-blue">Registrados</small>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-yellow"><i class="fa-solid fa-chalkboard-user"></i></div>
+                            <div class="stat-info">
+                                <h4>Instructores Evaluados</h4>
+                                <span id="stat_total_instructores">0</span>
+                                <small class="stat-badge-sub stat-yellow">Registros</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid" style="margin-top: 22px; display: grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.45fr); gap: 20px; align-items: start;">
+                        <div class="card" style="min-width: 0;">
+                            <h3><i class="fa-solid fa-user-magnifying-glass"></i> Gestión de Aprendiz</h3>
+                            <p class="card-subtitle">Consulta el estado de evaluación por número de cédula.</p>
+                            
+                            <div class="control-busqueda" style="display: flex; gap: 8px; align-items: center;">
+                                <input type="text" id="busqueda_cedula" placeholder="Número de cédula..." style="flex: 1; min-width: 0;" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarAprendiz();}">
+                                <button type="button" onclick="buscarAprendiz()" class="btn-principal" style="white-space: nowrap;">Buscar</button>
+                            </div>
+
+                            <div id="resultado_busqueda" class="resultado-busqueda-box" style="max-height: 460px; overflow-y: auto; padding-right: 4px; margin-top: 12px;">
+                                <span class="busqueda-placeholder">Busque un aprendiz para ver sus instructores evaluados.</span>
+                            </div>
+                        </div>
+
+                        <div class="card card-reporte" style="min-width: 0;">
+                            <div>
+                                <div class="reporte-header">
+                                    <div>
+                                        <h3 class="reporte-title"><i class="fa-solid fa-clipboard-list"></i> Evaluaciones Registradas</h3>
+                                        <p class="card-subtitle">Historial completo de encuestas enviadas por los aprendices.</p>
+                                    </div>
+                                    <div class="reporte-acciones-btns">
+                                        <button type="button" onclick="descargarExcel()" class="btn-accion-tabla btn-excel">
+                                            <i class="fa-solid fa-file-excel"></i> Descargar Excel
+                                        </button>
+                                        <button type="button" onclick="reiniciarSistemaCompleto()" class="btn-accion-tabla" style="background-color: #dc3545; color: white;" title="Reiniciar todas las encuestas a cero">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> Reiniciar Todo
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tabla-contenedor" style="overflow-x: auto;">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Cédula</th>
+                                            <th>Nombre</th>
+                                            <th>Instructor / Registro</th>
+                                            <th style="min-width: 170px;">Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cuerpo_tabla_reporte">
+                                        <tr><td colspan="5" class="tabla-loading">Cargando registros...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="tabla-footer-info">
+                                <span><i class="fa-solid fa-circle" style="color: #39A900; font-size: 8px;"></i> Servidor Activo (Conectado a MySQL)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA 2: LISTADO GENERAL DE APRENDICES E INSTRUCTORES -->
+                <div id="sec_directorios" class="vista-panel vista-grid admin-section-grid">
+                    <div class="card">
+                        <h3><i class="fa-solid fa-users-gear" style="color: #00324D;"></i> Directorio de Aprendices</h3>
+                        <p class="card-subtitle">Consulta y edita la información de los aprendices registrados.</p>
+                        <div class="search-mini">
+                            <input type="text" id="filtro_aprendices" placeholder="Filtrar por cédula o nombre..." onkeyup="filtrarTablaAprendices()">
+                            <button type="button" class="btn-mini" onclick="cargarDirectorioAprendices()" title="Actualizar lista"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
+                        <div class="tabla-scroll">
+                            <table id="tabla_directorio_aprendices">
+                                <thead>
+                                    <tr>
+                                        <th>Cédula</th>
+                                        <th>Nombre</th>
+                                        <th>Ficha</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cuerpo_directorio_aprendices">
+                                    <tr><td colspan="4" style="text-align: center; color: #64748b;">Cargando aprendices...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class="fa-solid fa-chalkboard" style="color: #00324D;"></i> Directorio de Instructores</h3>
+                        <p class="card-subtitle">Consulta asignaciones e información de instructores.</p>
+                        <div class="search-mini">
+                            <input type="text" id="filtro_instructores" placeholder="Filtrar por nombre o asignatura..." onkeyup="filtrarTablaInstructores()">
+                            <button type="button" class="btn-mini" onclick="cargarDirectorioInstructores()" title="Actualizar lista"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
+                        <div class="tabla-scroll">
+                            <table id="tabla_directorio_instructores">
+                                <thead>
+                                    <tr>
+                                        <th>Instructor</th>
+                                        <th>Asignatura / Ficha</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cuerpo_directorio_instructores">
+                                    <tr><td colspan="3" style="text-align: center; color: #64748b;">Cargando instructores...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA 3: VER Y GESTIONAR TODOS LOS USUARIOS ADMINISTRADORES -->
+                <div id="sec_usuarios_admin" class="vista-panel vista-block card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h3 style="margin: 0;"><i class="fa-solid fa-user-shield" style="color: #39A900;"></i> Usuarios Administradores del Sistema</h3>
+                            <p class="card-subtitle" style="margin-bottom: 0;">Listado completo de usuarios con privilegios de administración y registro de nuevos administradores.</p>
+                        </div>
+                        <span id="contador_admins_badge" style="background: #eef2ff; color: #1e3a8a; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;">
+                            0 administradores
+                        </span>
+                    </div>
+
+                    <div id="alerta_admin_creado" class="alerta-pagina-admin" role="status" aria-live="polite">
+                        <span id="texto_alerta_admin"></span>
+                        <button type="button" onclick="ocultarAlertaAdmin()" style="background:none; border:none; color:inherit; cursor:pointer; font-size:1rem;" title="Cerrar aviso">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="admins-layout-grid" style="margin-top: 16px;">
+                        <form id="form_crear_admin" onsubmit="crearAdministrador(event)" class="admin-form-box">
+                            <h4 style="margin-top: 0; font-size: 0.95rem; color: #1e293b;"><i class="fa-solid fa-user-plus"></i> Agregar Nuevo Administrador</h4>
+                            <div class="form-group-custom">
+                                <label>Nombre Completo</label>
+                                <input type="text" id="nuevo_admin_nombre" placeholder="Ej: Coordinador Académico" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label>Usuario</label>
+                                <input type="text" id="nuevo_admin_usuario" placeholder="Ej: admin_sena" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label>Contraseña</label>
+                                <input type="password" id="nuevo_admin_password" placeholder="Contraseña de acceso" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label>Rol</label>
+                                <input type="text" id="nuevo_admin_rol" value="Administrador" required>
+                            </div>
+                            <button type="submit" class="btn-principal w-100" style="background-color: #39A900;">
+                                <i class="fa-solid fa-plus-circle"></i> Registrar Administrador
+                            </button>
+                        </form>
+
+                        <div style="min-width: 0;">
+                            <div class="search-mini">
+                                <input type="text" id="filtro_admins" placeholder="Buscar administrador por usuario, nombre o rol..." onkeyup="filtrarTablaAdmins()">
+                                <button type="button" class="btn-mini" onclick="cargarAdministradores()" title="Actualizar lista de administradores"><i class="fa-solid fa-rotate"></i></button>
+                            </div>
+                            <div class="tabla-scroll">
+                                <table id="tabla_administradores">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Usuario</th>
+                                            <th>Nombre</th>
+                                            <th>Rol</th>
+                                            <th>Acceso</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cuerpo_tabla_administradores">
+                                        <tr><td colspan="6" style="text-align: center; color: #64748b;">Cargando usuarios administradores...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA 4: ACTUALIZACIÓN DE BASES DE DATOS EN EXCEL -->
+                <div id="sec_cargas_excel" class="vista-panel vista-grid cargas-excel-grid">
+                    <div class="card">
+                        <h3><i class="fa-solid fa-user-graduate" style="color: #39A900;"></i> Actualizar Aprendices</h3>
+                        <p class="card-subtitle">Descarga <code>Base_aprendices.xlsx</code>, edita desde la fila 6 y súbelo aquí para actualizar MySQL.</p>
+
+                        <div class="guia-excel-card">
+                            <div class="guia-excel-header">
+                                <i class="fa-solid fa-circle-info" style="color: #39A900;"></i>
+                                Cómo debe estar estructurado el Excel de Aprendices
+                            </div>
+                            <ul class="guia-excel-lista">
+                                <li><strong>Nombre del archivo:</strong> se descarga con su nombre oficial <code>Base_aprendices.xlsx</code> (debe incluir <code>aprendiz</code> o <code>aprendices</code> y tener extensión <code>.xlsx</code> o <code>.xls</code>).</li>
+                                <li><strong>Hoja y fila de encabezados:</strong> se lee la primera hoja; los encabezados van en la <strong>fila 5</strong> (las filas 1 a 4 son título/membrete y los datos inician desde la fila 6).</li>
+                                <li><strong>Columnas requeridas:</strong> <code>NUMERO_DOCUMENTO</code> (o <code>CEDULA</code> / <code>DOCUMENTO</code>), <code>NOMBRE</code> (o <code>NOMBRES</code>), <code>PRIMER_APELLIDO</code>, <code>SEGUNDO_APELLIDO</code>, <code>FICHA</code> y <code>PROGRAMA</code>.</li>
+                                <li><strong>Comportamiento y limpieza:</strong> evita celdas combinadas en los encabezados ni filas de totales al final; reemplaza la base anterior con los registros válidos del archivo subido.</li>
+                            </ul>
+                            <div class="guia-estructura-ejemplo">
+                                <div class="guia-estructura-titulo">Ejemplo de estructura (Fila 5 = encabezados / Fila 6+ = datos)</div>
+                                <div class="guia-tabla-mini-wrap">
+                                    <table class="guia-tabla-mini">
+                                        <thead>
+                                            <tr>
+                                                <th>NUMERO_DOCUMENTO</th>
+                                                <th>NOMBRE</th>
+                                                <th>PRIMER_APELLIDO</th>
+                                                <th>SEGUNDO_APELLIDO</th>
+                                                <th>FICHA</th>
+                                                <th>PROGRAMA</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>1012345678</td>
+                                                <td>JUAN DAVID</td>
+                                                <td>OSPINA</td>
+                                                <td>VILLALOBOS</td>
+                                                <td>3227025</td>
+                                                <td>ADSO</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Apartado de plantilla para Aprendices -->
+                        <div class="plantilla-descarga-box">
+                            <div class="plantilla-descarga-info">
+                                <strong><i class="fa-solid fa-file-excel"></i> Plantilla oficial de Aprendices (<code>Base_aprendices.xlsx</code>)</strong>
+                                <small>Descárgala con su nombre oficial, edita los datos desde la fila 6 y súbela aquí.</small>
+                            </div>
+                            <a class="btn-descargar-plantilla"
+                               href="/descargar_plantilla/aprendices"
+                               download="Base_aprendices.xlsx"
+                               onclick="descargarPlantillaConNombre(event, 'aprendices', 'Base_aprendices.xlsx')">
+                                <i class="fa-solid fa-download"></i> Descargar plantilla
+                            </a>
+                        </div>
+                        
+                        <form id="form_carga_aprendices" onsubmit="subirExcelEspecifico(event, 'aprendices')" style="margin-top: 14px;">
+                            <div class="drop-zone"
+                                 id="drop_zone_aprendices"
+                                 onclick="document.getElementById('input_aprendices').click()"
+                                 ondragover="manejarDragOver(event, this)"
+                                 ondragleave="manejarDragLeave(event, this)"
+                                 ondrop="manejarDropArchivo(event, this, 'input_aprendices', 'label_aprendices')">
+                                <i class="fa-solid fa-cloud-arrow-up drop-icon" id="icono_drop_aprendices"></i>
+                                <span id="label_aprendices">Seleccionar archivo Excel (.xlsx)<br><small>o arrastrar y soltar aquí</small></span>
+                                <input type="file" id="input_aprendices" accept=".xlsx, .xls" style="display: none;" onchange="actualizarNombreArchivo(this, 'label_aprendices')" required>
+                            </div>
+
+                            <div id="preview_archivo_aprendices" class="archivo-seleccionado-card">
+                                <div class="archivo-meta-info">
+                                    <i class="fa-solid fa-file-excel" style="color: #009e47; font-size: 1.2rem;"></i>
+                                    <div class="archivo-meta-textos">
+                                        <span id="nombre_preview_aprendices" class="archivo-meta-nombre"></span>
+                                        <span id="peso_preview_aprendices" class="archivo-meta-peso"></span>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-quitar-archivo" onclick="limpiarCargaExcel('aprendices')" title="Quitar archivo">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div id="progreso_carga_aprendices" class="progreso-carga-box">
+                                <div class="progreso-carga-top">
+                                    <span id="texto_progreso_aprendices"><i class="fa-solid fa-spinner fa-spin"></i> Subiendo y actualizando MySQL...</span>
+                                    <span id="porcentaje_progreso_aprendices">1%</span>
+                                </div>
+                                <div class="progreso-barra-track">
+                                    <div id="barra_progreso_aprendices" class="progreso-barra-fill" style="width: 1%;"></div>
+                                </div>
+                            </div>
+
+                            <div id="resultado_carga_aprendices" class="estado-carga-resultado" role="status" aria-live="polite"></div>
+
+                            <button type="submit" id="btn_subir_aprendices" class="btn-principal w-100 mt-3" style="background-color: #39A900;"><i class="fa-solid fa-upload"></i> Actualizar Aprendices</button>
+
+                            <button type="button"
+                                    id="btn_borrar_aprendices"
+                                    onclick="borrarRegistrosBaseDatos('aprendices')"
+                                    class="btn-principal w-100"
+                                    style="margin-top: 10px; background-color: #dc2626;">
+                                <i class="fa-solid fa-trash-can"></i> Borrar Registros de Aprendices
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class="fa-solid fa-chalkboard-user" style="color: #ea580c;"></i> Actualizar Instructores</h3>
+                        <p class="card-subtitle">Descarga <code>Programacion_Instructores.xlsx</code>, edita desde la fila 2 y súbelo aquí para actualizar MySQL.</p>
+
+                        <div class="guia-excel-card instructor">
+                            <div class="guia-excel-header">
+                                <i class="fa-solid fa-circle-info" style="color: #ea580c;"></i>
+                                Cómo debe estar estructurado el Excel de Instructores
+                            </div>
+                            <ul class="guia-excel-lista">
+                                <li><strong>Nombre del archivo:</strong> se descarga con su nombre oficial <code>Programacion_Instructores.xlsx</code> (<strong>no</strong> debe contener la palabra <code>aprendiz</code>) y debe tener extensión <code>.xlsx</code> o <code>.xls</code>.</li>
+                                <li><strong>Hoja y fila de encabezados:</strong> se lee la primera hoja; los encabezados van en la <strong>fila 1</strong> (sin filas de título encima) y los datos inician desde la fila 2.</li>
+                                <li><strong>Columnas requeridas:</strong> <code>INSTRUCTOR</code> (o <code>NOMBRE</code>), <code>ASIGNATURA</code> y <code>FICHA</code>.</li>
+                                <li><strong>Comportamiento y limpieza:</strong> cada fila representa una asignación de instructor, asignatura y ficha sin celdas vacías en las columnas clave; reemplaza la programación en MySQL.</li>
+                            </ul>
+                            <div class="guia-estructura-ejemplo">
+                                <div class="guia-estructura-titulo">Ejemplo de estructura (Fila 1 = encabezados / Fila 2+ = datos)</div>
+                                <div class="guia-tabla-mini-wrap">
+                                    <table class="guia-tabla-mini">
+                                        <thead>
+                                            <tr>
+                                                <th>INSTRUCTOR</th>
+                                                <th>ASIGNATURA</th>
+                                                <th>FICHA</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>CARLOS ANDRES MENDEZ</td>
+                                                <td>DESARROLLO WEB BACKEND</td>
+                                                <td>3227025</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Apartado de plantilla para Instructores -->
+                        <div class="plantilla-descarga-box instructor">
+                            <div class="plantilla-descarga-info">
+                                <strong><i class="fa-solid fa-file-excel"></i> Plantilla oficial de Instructores (<code>Programacion_Instructores.xlsx</code>)</strong>
+                                <small>Descárgala con su nombre oficial, edita los datos desde la fila 2 y súbela aquí.</small>
+                            </div>
+                            <a class="btn-descargar-plantilla instructor"
+                               href="/descargar_plantilla/instructores"
+                               download="Programacion_Instructores.xlsx"
+                               onclick="descargarPlantillaConNombre(event, 'instructores', 'Programacion_Instructores.xlsx')">
+                                <i class="fa-solid fa-download"></i> Descargar plantilla
+                            </a>
+                        </div>
+                        
+                        <form id="form_carga_instructores" onsubmit="subirExcelEspecifico(event, 'instructores')" style="margin-top: 14px;">
+                            <div class="drop-zone instructor"
+                                 id="drop_zone_instructores"
+                                 onclick="document.getElementById('input_instructores').click()"
+                                 ondragover="manejarDragOver(event, this)"
+                                 ondragleave="manejarDragLeave(event, this)"
+                                 ondrop="manejarDropArchivo(event, this, 'input_instructores', 'label_instructores')">
+                                <i class="fa-solid fa-cloud-arrow-up drop-icon" id="icono_drop_instructores" style="color: #ea580c;"></i>
+                                <span id="label_instructores">Seleccionar archivo Excel (.xlsx)<br><small>o arrastrar y soltar aquí</small></span>
+                                <input type="file" id="input_instructores" accept=".xlsx, .xls" style="display: none;" onchange="actualizarNombreArchivo(this, 'label_instructores')" required>
+                            </div>
+
+                            <div id="preview_archivo_instructores" class="archivo-seleccionado-card">
+                                <div class="archivo-meta-info">
+                                    <i class="fa-solid fa-file-excel" style="color: #ea580c; font-size: 1.2rem;"></i>
+                                    <div class="archivo-meta-textos">
+                                        <span id="nombre_preview_instructores" class="archivo-meta-nombre"></span>
+                                        <span id="peso_preview_instructores" class="archivo-meta-peso"></span>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-quitar-archivo" onclick="limpiarCargaExcel('instructores')" title="Quitar archivo">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div id="progreso_carga_instructores" class="progreso-carga-box instructor">
+                                <div class="progreso-carga-top">
+                                    <span id="texto_progreso_instructores"><i class="fa-solid fa-spinner fa-spin"></i> Subiendo y actualizando MySQL...</span>
+                                    <span id="porcentaje_progreso_instructores">1%</span>
+                                </div>
+                                <div class="progreso-barra-track">
+                                    <div id="barra_progreso_instructores" class="progreso-barra-fill" style="width: 1%;"></div>
+                                </div>
+                            </div>
+
+                            <div id="resultado_carga_instructores" class="estado-carga-resultado" role="status" aria-live="polite"></div>
+
+                            <button type="submit" id="btn_subir_instructores" class="btn-principal w-100 mt-3" style="background-color: #ea580c;"><i class="fa-solid fa-upload"></i> Actualizar Instructores</button>
+
+                            <button type="button"
+                                    id="btn_borrar_instructores"
+                                    onclick="borrarRegistrosBaseDatos('instructores')"
+                                    class="btn-principal w-100"
+                                    style="margin-top: 10px; background-color: #dc2626;">
+                                <i class="fa-solid fa-trash-can"></i> Borrar Registros de Instructores
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURACIÓN DE TEMA (CLARO / OSCURO) -->
+    <div id="modal_config_tema" class="modal-overlay" style="display: none;">
+        <div class="modal-caja">
+            <h3 class="modal-titulo"><i class="fa-solid fa-palette" style="color: var(--verde-sena);"></i> Configuración de Apariencia</h3>
+            <p class="modal-mensaje" style="margin-bottom: 10px;">
+                Elige el tema de colores del panel de administración. Se guardará automáticamente en este navegador.
+            </p>
+
+            <div class="theme-options-grid">
+                <button type="button" class="theme-option-card active" id="btn_tema_claro" onclick="aplicarTemaAdmin('light')">
+                    <div class="theme-preview-box theme-preview-light">
+                        <span class="tp-top"></span>
+                        <span class="tp-body"></span>
+                    </div>
+                    <span class="theme-option-title"><i class="fa-solid fa-sun" style="color: #ea580c;"></i> Modo Claro</span>
+                    <span class="theme-option-sub">Fondo claro y tarjetas blancas</span>
+                </button>
+
+                <button type="button" class="theme-option-card" id="btn_tema_oscuro" onclick="aplicarTemaAdmin('dark')">
+                    <div class="theme-preview-box theme-preview-dark">
+                        <span class="tp-top"></span>
+                        <span class="tp-body"></span>
+                    </div>
+                    <span class="theme-option-title"><i class="fa-solid fa-moon" style="color: #38bdf8;"></i> Modo Oscuro</span>
+                    <span class="theme-option-sub">Fondo oscuro para menor fatiga</span>
+                </button>
+            </div>
+
+            <div class="modal-botones" style="margin-top: 20px;">
+                <button type="button" class="modal-btn-aceptar" onclick="cerrarModalConfigTema()">Listo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDICIÓN DE APRENDIZ -->
+    <div id="modal_editar_aprendiz" class="modal-edit-overlay" style="display: none;">
+        <div class="modal-edit-box">
+            <div class="modal-edit-header">
+                <h3><i class="fa-solid fa-user-pen"></i> Editar Datos de Aprendiz</h3>
+                <button type="button" id="btn_cerrar_x_aprendiz" class="modal-close-x" onclick="cerrarModalEdicionAprendiz()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-edit-body">
+                <form id="form_editar_aprendiz" onsubmit="guardarCambiosAprendiz(event)">
+                    <input type="hidden" id="edit_aprendiz_cedula_original">
+                    <div class="form-group-custom">
+                        <label>Número de Cédula</label>
+                        <input type="text" id="edit_aprendiz_cedula" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Nombre Completo</label>
+                        <input type="text" id="edit_aprendiz_nombre" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Ficha</label>
+                        <input type="text" id="edit_aprendiz_ficha" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Programa de Formación</label>
+                        <input type="text" id="edit_aprendiz_programa" required>
+                    </div>
+
+                    <div id="estado_guardado_aprendiz" class="estado-guardado-aprendiz" role="status" aria-live="polite">
+                        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                        <span id="texto_guardado_aprendiz">Actualizando datos del aprendiz en el sistema...</span>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+                        <button type="button" id="btn_cancelar_edicion_aprendiz" class="modal-btn-cerrar-sec" onclick="cerrarModalEdicionAprendiz()">Cancelar</button>
+                        <button type="submit" id="btn_guardar_cambios_aprendiz" class="btn-principal" style="background: #39A900;"><i class="fa-solid fa-save"></i> <span>Guardar Cambios</span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDICIÓN / DETALLES DE INSTRUCTOR -->
+    <div id="modal_editar_instructor" class="modal-edit-overlay" style="display: none; z-index: 1200;" onclick="cerrarModalEdicionInstructor()">
+        <div class="modal-edit-box" style="position: relative; z-index: 1210;" onclick="event.stopPropagation()">
+            <div class="modal-edit-header">
+                <h3><i class="fa-solid fa-chalkboard-user"></i> Detalles y Fichas del Instructor</h3>
+                <button type="button" class="modal-close-x" onclick="cerrarModalEdicionInstructor()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-edit-body">
+                <form id="form_editar_instructor" onsubmit="guardarCambiosInstructor(event)">
+                    <input type="hidden" id="edit_instructor_id">
+                    <div class="form-group-custom">
+                        <label>Nombre del Instructor</label>
+                        <input type="text" id="edit_instructor_nombre" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Asignatura / Competencia</label>
+                        <input type="text" id="edit_instructor_asignatura" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Ficha Asignada Principal</label>
+                        <input type="text" id="edit_instructor_ficha" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label><i class="fa-solid fa-door-open"></i> Salones / Fichas Asociadas en Programación:</label>
+                        <ul id="lista_salones_instructor" class="salones-lista">
+                            <!-- Se llena dinámicamente -->
+                        </ul>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+                        <button type="button" class="modal-btn-cerrar-sec" onclick="cerrarModalEdicionInstructor()">Cerrar</button>
+                        <button type="submit" class="btn-principal" style="background: #ea580c;"><i class="fa-solid fa-save"></i> Actualizar Datos</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Información del Sistema / Acceso por Clave -->
+    <div id="modal_perfil" class="modal-overlay" style="display: none;">
+        <div class="modal-perfil-caja">
+            <div class="modal-perfil-header">
+                <div class="perfil-avatar-lg"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="perfil-header-info">
+                    <div class="d-flex align-items-center gap-2" style="flex-wrap: wrap;">
+                        <h3>Módulo de Contingencia</h3>
+                        <span class="badge-en-linea">ACTIVO</span>
+                    </div>
+                    <p class="perfil-rol">Acceso Autorizado por Clave de Seguridad</p>
+                    <small>Gestión y Control Local - SENA</small>
+                </div>
+                <button type="button" class="modal-close-x" onclick="cerrarModalPerfil()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-perfil-body">
+                <h4 class="section-title-modal">PRIVILEGIOS Y ACCESOS DEL MÓDULO</h4>
+                <div class="privilegios-tags">
+                    <span class="priv-tag"><i class="fa-solid fa-check"></i> Carga Masiva Excel a MySQL</span>
+                    <span class="priv-tag"><i class="fa-solid fa-check"></i> Directorio y Edición de Aprendices</span>
+                    <span class="priv-tag"><i class="fa-solid fa-check"></i> Consulta de Salones e Instructores</span>
+                    <span class="priv-tag"><i class="fa-solid fa-check"></i> Gestión de Usuarios Administradores</span>
+                    <span class="priv-tag"><i class="fa-solid fa-check"></i> Descarga de Reportes Institucionales</span>
+                </div>
+
+                <div class="modal-footer-meta mt-4">
+                    <div>
+                        <i class="fa-regular fa-clock"></i> Sesión protegida mediante clave de administrador.
+                    </div>
+                    <div class="ip-badge-box">MySQL / Activo</div>
+                </div>
+            </div>
+
+            <div class="modal-perfil-footer">
+                <span class="footer-version-text">Panel Seguro SENA v3.2</span>
+                <button type="button" class="modal-btn-cerrar-sec" onclick="cerrarModalPerfil()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mini Ventana: Información de Sede -->
+    <div id="modal_sede" class="modal-overlay" style="display: none;">
+        <div class="modal-perfil-caja" style="max-width: 450px;">
+            <div class="modal-perfil-header" style="padding: 20px;">
+                <div class="perfil-avatar-lg" style="width: 50px; height: 50px; font-size: 1.2rem;"><i class="fa-solid fa-house-chimney"></i></div>
+                <div class="perfil-header-info">
+                    <h3>Sede Principal</h3>
+                    <p class="perfil-rol">Dirección General / Cobertura Nacional</p>
+                </div>
+                <button type="button" class="modal-close-x" onclick="cerrarModalSede()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-perfil-body" style="padding: 20px;">
+                <p style="color: #475569; font-size: 0.9rem; margin-top: 0;">Sede central encargada de la directriz institucional y supervisión general de los aplicativos del SENA.</p>
+                <div class="info-item-box" style="margin-top: 10px;">
+                    <label>CONECTIVIDAD</label>
+                    <span style="color: #009e47;"><i class="fa-solid fa-circle-check"></i> Conexión MySQL Activa</span>
+                </div>
+            </div>
+            <div class="modal-perfil-footer" style="padding: 12px 20px;">
+                <span class="footer-version-text">SENA Regional</span>
+                <button type="button" class="modal-btn-cerrar-sec" onclick="cerrarModalSede()">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mini Ventana: Información del Centro -->
+    <div id="modal_centro" class="modal-overlay" style="display: none;">
+        <div class="modal-perfil-caja" style="max-width: 450px;">
+            <div class="modal-perfil-header" style="padding: 20px; background: linear-gradient(135deg, #004b49 0%, #006633 100%);">
+                <div class="perfil-avatar-lg" style="width: 50px; height: 50px; font-size: 1.2rem;"><i class="fa-solid fa-building-columns"></i></div>
+                <div class="perfil-header-info">
+                    <h3>Centro de Manufactura Textil y Cuero</h3>
+                    <p class="perfil-rol">Regional Distrito Capital</p>
+                </div>
+                <button type="button" class="modal-close-x" onclick="cerrarModalCentro()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-perfil-body" style="padding: 20px;">
+                <p style="color: #475569; font-size: 0.9rem; margin-top: 0;">Centro de formación profesional integral enfocado en el desarrollo tecnológico e industrial.</p>
+                <div class="info-item-box" style="margin-top: 10px;">
+                    <label>MÓDULO ASOCIADO</label>
+                    <span>Sistema de Encuestas y Evaluación de Instructores</span>
+                </div>
+            </div>
+            <div class="modal-perfil-footer" style="padding: 12px 20px;">
+                <span class="footer-version-text">Regional Distrito Capital</span>
+                <button type="button" class="modal-btn-cerrar-sec" onclick="cerrarModalCentro()">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+
+    <!-- Script de lógica e interactividad de vistas y modales -->
+    <script>
+        const subtitulosVista = {
+            'sec_resumen': 'PANEL DE CONTROL Y ANALÍTICA',
+            'sec_directorios': 'DIRECTORIOS DE APRENDICES E INSTRUCTORES',
+            'sec_usuarios_admin': 'GESTIÓN DE USUARIOS ADMINISTRADORES',
+            'sec_cargas_excel': 'ACTUALIZACIÓN DE BASES DE DATOS (EXCEL)'
+        };
+
+        const mapaBotonPorVista = {
+            'sec_resumen': 'nav_btn_panel',
+            'sec_directorios': 'nav_btn_directorios',
+            'sec_usuarios_admin': 'nav_btn_admins',
+            'sec_cargas_excel': 'nav_btn_cargas'
+        };
+
+        let _fichasInstructorActual = [];
+        let _guardandoAprendizEnCurso = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const temaGuardado = localStorage.getItem('sena_admin_tema') || 'light';
+            aplicarTemaAdmin(temaGuardado);
+
+            const vistaGuardada = sessionStorage.getItem('vista_activa_sena_admin');
+            if (vistaGuardada && subtitulosVista[vistaGuardada]) {
+                sessionStorage.removeItem('vista_activa_sena_admin');
+                const btnCorrespondiente = document.getElementById(mapaBotonPorVista[vistaGuardada]);
+                irASeccion(vistaGuardada, btnCorrespondiente);
+            }
+
+            const btnGuardarAp = document.getElementById('btn_guardar_cambios_aprendiz');
+            const formAp = document.getElementById('form_editar_aprendiz');
+            if (btnGuardarAp && formAp) {
+                btnGuardarAp.addEventListener('click', () => {
+                    if (!_guardandoAprendizEnCurso && typeof formAp.requestSubmit === 'function') {
+                        formAp.requestSubmit();
+                    }
+                });
+            }
+
+            cargarEstadisticas();
+            cargarTodosLosResultados();
+            cargarDirectorioAprendices();
+            cargarDirectorioInstructores();
+            cargarAdministradores();
+        });
+
+        async function manejarRespuestaNoAutorizada(res, mensajeBase = 'Tu sesión de administrador expiró o no está activa en el servidor.') {
+            if (res.status !== 403) return false;
+            await mostrarModalAvisoSistema('Sesión requerida', `${mensajeBase} Serás redirigido al inicio de sesión.`, true);
+            window.location.href = '/login';
+            return true;
+        }
+
+        async function descargarPlantillaConNombre(event, tipo, nombreArchivo) {
+            if (event) event.preventDefault();
+            const url = `/descargar_plantilla/${encodeURIComponent(tipo)}`;
+            try {
+                const res = await fetch(url, { credentials: 'same-origin' });
+                if (await manejarRespuestaNoAutorizada(res, 'No tienes autorización para descargar la plantilla.')) {
+                    return;
+                }
+                if (!res.ok) {
+                    window.location.href = url;
+                    return;
+                }
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = nombreArchivo;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            } catch (_) {
+                window.location.href = url;
+            }
+        }
+
+        function aplicarTemaAdmin(tema) {
+            const esOscuro = tema === 'dark';
+            document.body.classList.toggle('tema-oscuro-admin', esOscuro);
+
+            const btnClaro = document.getElementById('btn_tema_claro');
+            const btnOscuro = document.getElementById('btn_tema_oscuro');
+            if (btnClaro) btnClaro.classList.toggle('active', !esOscuro);
+            if (btnOscuro) btnOscuro.classList.toggle('active', esOscuro);
+
+            localStorage.setItem('sena_admin_tema', esOscuro ? 'dark' : 'light');
+        }
+
+        function abrirModalConfigTema() {
+            const modal = document.getElementById('modal_config_tema');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function cerrarModalConfigTema() {
+            const modal = document.getElementById('modal_config_tema');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function obtenerVistaActualId() {
+            const activa = document.querySelector('.vista-panel.activa');
+            return activa ? activa.id : 'sec_resumen';
+        }
+
+        function mostrarToastPlanta(mensaje) {
+            const anterior = document.getElementById('toast_recarga_planta');
+            if (anterior) anterior.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'toast_recarga_planta';
+            toast.className = 'toast-recarga-planta';
+            toast.innerHTML = `<i class="fa-solid fa-seedling" style="color: #39A900;"></i> <span>${mensaje}</span>`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast && toast.parentNode) toast.remove();
+            }, 2200);
+        }
+
+        async function refrescarSistemaPlanta(boton) {
+            if (!boton || boton.classList.contains('refrescando')) return;
+            boton.classList.add('refrescando');
+            mostrarToastPlanta('Actualizando datos desde MySQL...');
+
+            try {
+                await Promise.all([
+                    cargarEstadisticas(),
+                    cargarTodosLosResultados(),
+                    cargarDirectorioAprendices(),
+                    cargarDirectorioInstructores(),
+                    cargarAdministradores()
+                ]);
+                sessionStorage.setItem('vista_activa_sena_admin', obtenerVistaActualId());
+                mostrarToastPlanta('Sistema actualizado con los últimos registros.');
+            } catch (err) {
+                console.error('Error al refrescar el sistema:', err);
+                mostrarToastPlanta('No se pudieron actualizar todos los datos.');
+            } finally {
+                setTimeout(() => {
+                    boton.classList.remove('refrescando');
+                }, 400);
+            }
+        }
+
+        function irASeccion(idVista, boton) {
+            document.querySelectorAll('.vista-panel').forEach(v => v.classList.remove('activa'));
+            const vistaSeleccionada = document.getElementById(idVista);
+            if (vistaSeleccionada) {
+                vistaSeleccionada.classList.add('activa');
+            }
+
+            document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+            if (boton && boton.classList.contains('sidebar-btn')) {
+                boton.classList.add('active');
+            }
+
+            const sub = document.getElementById('subtitulo_vista_actual');
+            if (sub && subtitulosVista[idVista]) {
+                sub.textContent = subtitulosVista[idVista];
+            }
+
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function abrirModalPerfil() { document.getElementById('modal_perfil').style.display = 'flex'; }
+        function cerrarModalPerfil() { document.getElementById('modal_perfil').style.display = 'none'; }
+        function abrirModalSede() { document.getElementById('modal_sede').style.display = 'flex'; }
+        function cerrarModalSede() { document.getElementById('modal_sede').style.display = 'none'; }
+        function abrirModalCentro() { document.getElementById('modal_centro').style.display = 'flex'; }
+        function cerrarModalCentro() { document.getElementById('modal_centro').style.display = 'none'; }
+
+        function formatearTamanoBytes(bytes) {
+            if (!bytes && bytes !== 0) return '';
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function mostrarResultadoCarga(tipo, mensaje, esError = false) {
+            const box = document.getElementById(tipo === 'aprendices' ? 'resultado_carga_aprendices' : 'resultado_carga_instructores');
+            if (!box) return;
+            box.className = `estado-carga-resultado ${esError ? 'error' : 'exito'}`;
+            box.innerHTML = `<i class="fa-solid ${esError ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${mensaje}</span>`;
+        }
+
+        function ocultarResultadoCarga(tipo) {
+            const box = document.getElementById(tipo === 'aprendices' ? 'resultado_carga_aprendices' : 'resultado_carga_instructores');
+            if (box) {
+                box.className = 'estado-carga-resultado';
+                box.innerHTML = '';
+            }
+        }
+
+        function setPorcentajeCarga(tipo, valor, textoEstado = '') {
+            const esAp = tipo === 'aprendices';
+            const pct = Math.max(1, Math.min(100, Math.round(valor)));
+            const barraFill = document.getElementById(esAp ? 'barra_progreso_aprendices' : 'barra_progreso_instructores');
+            const pctTexto = document.getElementById(esAp ? 'porcentaje_progreso_aprendices' : 'porcentaje_progreso_instructores');
+            const estadoEl = document.getElementById(esAp ? 'texto_progreso_aprendices' : 'texto_progreso_instructores');
+
+            if (barraFill) barraFill.style.width = `${pct}%`;
+            if (pctTexto) pctTexto.textContent = `${pct}%`;
+            if (estadoEl && textoEstado) {
+                estadoEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${textoEstado}`;
+            }
+        }
+
+        function establecerEstadoConfirmacionDropZone(tipo, mensajeConfirmacion = '') {
+            const esAp = tipo === 'aprendices';
+            const dropZone = document.getElementById(esAp ? 'drop_zone_aprendices' : 'drop_zone_instructores');
+            const icono = document.getElementById(esAp ? 'icono_drop_aprendices' : 'icono_drop_instructores');
+            const label = document.getElementById(esAp ? 'label_aprendices' : 'label_instructores');
+
+            if (dropZone) dropZone.classList.add('cargado-exito');
+            if (icono) {
+                icono.className = 'fa-solid fa-circle-check drop-icon';
+                icono.style.color = esAp ? '#16a34a' : '#ea580c';
+            }
+            if (label) {
+                const texto = mensajeConfirmacion || (esAp ? '¡Aprendices cargados correctamente!' : '¡Instructores cargados correctamente!');
+                label.innerHTML = `<strong>${texto}</strong><br><small>Haz clic aquí para seleccionar otro archivo Excel</small>`;
+            }
+        }
+
+        function restaurarEstadoNormalDropZone(tipo) {
+            const esAp = tipo === 'aprendices';
+            const dropZone = document.getElementById(esAp ? 'drop_zone_aprendices' : 'drop_zone_instructores');
+            const icono = document.getElementById(esAp ? 'icono_drop_aprendices' : 'icono_drop_instructores');
+            const label = document.getElementById(esAp ? 'label_aprendices' : 'label_instructores');
+
+            if (dropZone) dropZone.classList.remove('cargado-exito');
+            if (icono) {
+                icono.className = 'fa-solid fa-cloud-arrow-up drop-icon';
+                icono.style.color = esAp ? '' : '#ea580c';
+            }
+            if (label) {
+                label.innerHTML = `Seleccionar archivo Excel (.xlsx)<br><small>o arrastrar y soltar aquí</small>`;
+            }
+        }
+
+        function limpiarCargaExcel(tipo, mantenerConfirmacion = false, mensajeConfirmacion = '') {
+            const esAp = tipo === 'aprendices';
+            const input = document.getElementById(esAp ? 'input_aprendices' : 'input_instructores');
+            const preview = document.getElementById(esAp ? 'preview_archivo_aprendices' : 'preview_archivo_instructores');
+
+            if (input) input.value = '';
+            if (preview) preview.classList.remove('visible');
+            ocultarResultadoCarga(tipo);
+
+            if (mantenerConfirmacion) {
+                establecerEstadoConfirmacionDropZone(tipo, mensajeConfirmacion);
+            } else {
+                restaurarEstadoNormalDropZone(tipo);
+            }
+        }
+
+        function actualizarNombreArchivo(input, labelId) {
+            const esAp = labelId === 'label_aprendices';
+            const tipo = esAp ? 'aprendices' : 'instructores';
+            ocultarResultadoCarga(tipo);
+            restaurarEstadoNormalDropZone(tipo);
+
+            const preview = document.getElementById(esAp ? 'preview_archivo_aprendices' : 'preview_archivo_instructores');
+            const nombreEl = document.getElementById(esAp ? 'nombre_preview_aprendices' : 'nombre_preview_instructores');
+            const pesoEl = document.getElementById(esAp ? 'peso_preview_aprendices' : 'peso_preview_instructores');
+
+            if (input.files && input.files[0]) {
+                const archivo = input.files[0];
+                document.getElementById(labelId).innerHTML = `<strong>${archivo.name}</strong><br><small style="color: #39A900;">¡Archivo listo para actualizar MySQL!</small>`;
+                if (nombreEl) nombreEl.textContent = archivo.name;
+                if (pesoEl) pesoEl.textContent = `Tamaño: ${formatearTamanoBytes(archivo.size)}`;
+                if (preview) preview.classList.add('visible');
+            } else if (preview) {
+                preview.classList.remove('visible');
+            }
+        }
+
+        function manejarDragOver(event, zona) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (zona) zona.classList.add('dragover');
+        }
+
+        function manejarDragLeave(event, zona) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (zona) zona.classList.remove('dragover');
+        }
+
+        function manejarDropArchivo(event, zona, inputId, labelId) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (zona) zona.classList.remove('dragover');
+
+            const files = event.dataTransfer && event.dataTransfer.files;
+            if (!files || !files.length) return;
+
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                input.files = dt.files;
+            } catch (_) {}
+
+            actualizarNombreArchivo(input, labelId);
+        }
+
+        async function cargarEstadisticas() {
+            try {
+                const res = await fetch('/api/estadisticas', { credentials: 'same-origin' });
+                if (res.status === 403) return;
+                const data = await res.json();
+                document.getElementById('stat_total_encuestas').textContent = data.total_encuestas || 0;
+                document.getElementById('stat_total_aprendices').textContent = data.total_aprendices || 0;
+                document.getElementById('stat_total_instructores').textContent = data.total_instructores || 0;
+            } catch (e) { console.error("Error al cargar estadísticas:", e); }
+        }
+
+        function mostrarModalAvisoSistema(titulo, mensaje, esError = false) {
+            return new Promise((resolve) => {
+                const modalExistente = document.getElementById('modal_confirmacion_custom');
+                if (modalExistente) modalExistente.remove();
+
+                const overlay = document.createElement('div');
+                overlay.id = 'modal_confirmacion_custom';
+                overlay.className = 'modal-overlay';
+                overlay.style.display = 'flex';
+                overlay.style.zIndex = '2500';
+
+                const caja = document.createElement('div');
+                caja.className = 'modal-caja';
+                caja.innerHTML = `
+                    <h3 class="modal-titulo">${titulo}</h3>
+                    <p class="modal-mensaje">${mensaje}</p>
+                    <div class="modal-botones">
+                        <button type="button" id="btn_aceptar_aviso_sistema" class="modal-btn-aceptar" style="${esError ? 'background:#dc2626;' : 'background:#39A900;'}">Aceptar</button>
+                    </div>
+                `;
+                overlay.appendChild(caja);
+                document.body.appendChild(overlay);
+
+                document.getElementById('btn_aceptar_aviso_sistema').onclick = () => {
+                    overlay.remove();
+                    resolve(true);
+                };
+            });
+        }
+
+        function mostrarModalConfirmacionCustom(mensaje) {
+            return new Promise((resolve) => {
+                const modalExistente = document.getElementById('modal_confirmacion_custom');
+                if (modalExistente) modalExistente.remove();
+
+                const overlay = document.createElement('div');
+                overlay.id = 'modal_confirmacion_custom';
+                overlay.className = 'modal-overlay';
+                overlay.style.display = 'flex';
+                overlay.style.zIndex = '2500';
+
+                const caja = document.createElement('div');
+                caja.className = 'modal-caja';
+                caja.innerHTML = `
+                    <h3 class="modal-titulo">Confirmar acción</h3>
+                    <p class="modal-mensaje">${mensaje}</p>
+                    <div class="modal-botones">
+                        <button type="button" id="btn_cancelar_custom" class="modal-btn-cancelar">Cancelar</button>
+                        <button type="button" id="btn_aceptar_custom" class="modal-btn-aceptar">Aceptar</button>
+                    </div>
+                `;
+                overlay.appendChild(caja);
+                document.body.appendChild(overlay);
+
+                document.getElementById('btn_aceptar_custom').onclick = () => { overlay.remove(); resolve(true); };
+                document.getElementById('btn_cancelar_custom').onclick = () => { overlay.remove(); resolve(false); };
+            });
+        }
+
+        async function borrarRegistrosBaseDatos(tipo) {
+            const esAp = tipo === 'aprendices';
+            const etiqueta = esAp ? 'aprendices' : 'instructores';
+            const btnBorrar = document.getElementById(esAp ? 'btn_borrar_aprendices' : 'btn_borrar_instructores');
+
+            ocultarResultadoCarga(tipo);
+
+            const confirmado = await mostrarModalConfirmacionCustom(
+                `¿Estás seguro de borrar todos los registros de <strong>${etiqueta}</strong> en MySQL? Esta acción eliminará los datos actuales de esa tabla.`
+            );
+            if (!confirmado) return;
+
+            if (btnBorrar) btnBorrar.disabled = true;
+
+            try {
+                const res = await fetch('/borrar_base_datos', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tipo })
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    const msg = data.message || `Registros de ${etiqueta} eliminados correctamente.`;
+                    restaurarEstadoNormalDropZone(tipo);
+                    mostrarResultadoCarga(tipo, msg, false);
+                    await mostrarModalAvisoSistema('Operación completada', msg, false);
+                    cargarEstadisticas();
+                    cargarDirectorioAprendices();
+                    cargarDirectorioInstructores();
+                } else {
+                    const errMsg = data.message || `No se pudieron borrar los registros de ${etiqueta}.`;
+                    mostrarResultadoCarga(tipo, errMsg, true);
+                    await mostrarModalAvisoSistema('Error', errMsg, true);
+                }
+            } catch (e) {
+                const errMsg = "Error de conexión al borrar los registros.";
+                mostrarResultadoCarga(tipo, errMsg, true);
+                await mostrarModalAvisoSistema('Error de conexión', errMsg, true);
+            } finally {
+                if (btnBorrar) btnBorrar.disabled = false;
+            }
+        }
+
+        async function subirExcelEspecifico(event, tipo) {
+            event.preventDefault();
+            const esAp = tipo === 'aprendices';
+            const inputArchivo = document.getElementById(esAp ? 'input_aprendices' : 'input_instructores');
+            const btnSubmit = document.getElementById(esAp ? 'btn_subir_aprendices' : 'btn_subir_instructores');
+            const progresoBox = document.getElementById(esAp ? 'progreso_carga_aprendices' : 'progreso_carga_instructores');
+
+            ocultarResultadoCarga(tipo);
+
+            if (!inputArchivo.files.length) {
+                const msgSinArchivo = 'Seleccione un archivo Excel antes de continuar.';
+                mostrarResultadoCarga(tipo, msgSinArchivo, true);
+                await mostrarModalAvisoSistema('Archivo faltante', msgSinArchivo, true);
+                return;
+            }
+
+            const archivo = inputArchivo.files[0];
+            const nombreOriginal = String(archivo.name || '').trim();
+            const nombreMin = nombreOriginal.toLowerCase();
+            const tieneExtensionValida = nombreMin.endsWith('.xlsx') || nombreMin.endsWith('.xls');
+
+            if (!tieneExtensionValida) {
+                const msgErr = 'El archivo debe tener extensión .xlsx o .xls.';
+                mostrarResultadoCarga(tipo, msgErr, true);
+                await mostrarModalAvisoSistema('Formato no válido', msgErr, true);
+                return;
+            }
+
+            const contieneAprendiz = nombreMin.includes('aprendiz') || nombreMin.includes('aprendices');
+            if (esAp && !contieneAprendiz) {
+                const msgErr = `El archivo "${nombreOriginal}" no incluye la palabra "aprendiz" o "aprendices" en su nombre (ej. Base_aprendices.xlsx).`;
+                mostrarResultadoCarga(tipo, msgErr, true);
+                await mostrarModalAvisoSistema('Nombre de archivo no válido', msgErr, true);
+                return;
+            }
+            if (!esAp && contieneAprendiz) {
+                const msgErr = `El archivo "${nombreOriginal}" no debe incluir la palabra "aprendiz" en el apartado de instructores (ej. Programacion_Instructores.xlsx).`;
+                mostrarResultadoCarga(tipo, msgErr, true);
+                await mostrarModalAvisoSistema('Nombre de archivo no válido', msgErr, true);
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('archivo', archivo);
+            formData.append('tipo', tipo);
+
+            if (btnSubmit) btnSubmit.disabled = true;
+            if (progresoBox) progresoBox.classList.add('visible');
+
+            let porcentajeActual = 1;
+            setPorcentajeCarga(tipo, porcentajeActual, 'Iniciando carga del archivo (1%)...');
+
+            const timer = setInterval(() => {
+                if (porcentajeActual < 92) {
+                    porcentajeActual += porcentajeActual < 40 ? 7 : 3;
+                    if (porcentajeActual > 92) porcentajeActual = 92;
+                    const etapa = porcentajeActual < 50
+                        ? 'Leyendo estructura y filas del Excel...'
+                        : 'Guardando y actualizando registros en MySQL...';
+                    setPorcentajeCarga(tipo, porcentajeActual, etapa);
+                }
+            }, 90);
+
+            try {
+                const res = await fetch('/subir_base_datos', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: formData
+                });
+                clearInterval(timer);
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const resultado = await res.json();
+
+                setPorcentajeCarga(tipo, 100, 'Carga completada (100%).');
+
+                if (res.ok && resultado.status === 'success') {
+                    const msg = resultado.message || "¡Base de datos actualizada con éxito en MySQL!";
+                    limpiarCargaExcel(tipo, true, esAp ? '¡Aprendices cargados correctamente!' : '¡Instructores cargados correctamente!');
+                    mostrarResultadoCarga(tipo, msg, false);
+                    cargarEstadisticas();
+                    cargarDirectorioAprendices();
+                    cargarDirectorioInstructores();
+                    await mostrarModalAvisoSistema('Carga exitosa', msg, false);
+                } else {
+                    const errMsg = resultado.message || "No se pudo procesar el archivo.";
+                    mostrarResultadoCarga(tipo, errMsg, true);
+                    await mostrarModalAvisoSistema('Error al cargar', errMsg, true);
+                }
+            } catch (e) {
+                clearInterval(timer);
+                setPorcentajeCarga(tipo, 100, 'Error en la conexión.');
+                const msgConn = 'Error de conexión al subir el archivo.';
+                mostrarResultadoCarga(tipo, msgConn, true);
+                await mostrarModalAvisoSistema('Error de conexión', msgConn, true);
+            } finally {
+                if (btnSubmit) btnSubmit.disabled = false;
+                setTimeout(() => {
+                    if (progresoBox) progresoBox.classList.remove('visible');
+                    setPorcentajeCarga(tipo, 1, 'Subiendo y actualizando MySQL...');
+                }, 900);
+            }
+        }
+
+        // --- DIRECTORIO Y EDICIÓN DE APRENDICES E INSTRUCTORES ---
+        async function cargarDirectorioAprendices() {
+            try {
+                const res = await fetch('/api/listar_aprendices', { credentials: 'same-origin' });
+                if (!res.ok) return;
+                const aprendices = await res.json();
+                window._listaAprendices = aprendices;
+                renderizarTablaAprendices(aprendices);
+            } catch(e) { console.error(e); }
+        }
+
+        function renderizarTablaAprendices(lista) {
+            const tbody = document.getElementById('cuerpo_directorio_aprendices');
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #64748b;">No hay aprendices registrados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = lista.map(a => `
+                <tr>
+                    <td>${a.cedula}</td>
+                    <td>${a.nombre}</td>
+                    <td>${a.ficha}</td>
+                    <td><button type="button" class="btn-mini" style="background:#39A900;" onclick="abrirEdicionAprendiz('${a.cedula}')" title="Editar aprendiz"><i class="fa-solid fa-pen"></i></button></td>
+                </tr>
+            `).join('');
+        }
+
+        function filtrarTablaAprendices() {
+            const filtro = document.getElementById('filtro_aprendices').value.toLowerCase();
+            const filtrados = (window._listaAprendices || []).filter(a => 
+                String(a.cedula).toLowerCase().includes(filtro) || String(a.nombre).toLowerCase().includes(filtro)
+            );
+            renderizarTablaAprendices(filtrados);
+        }
+
+        function setEstadoCargaEdicionAprendiz(cargando, texto = 'Actualizando datos del aprendiz en el sistema...') {
+            const box = document.getElementById('estado_guardado_aprendiz');
+            const textoEl = document.getElementById('texto_guardado_aprendiz');
+            const btnGuardar = document.getElementById('btn_guardar_cambios_aprendiz');
+            const btnCancelar = document.getElementById('btn_cancelar_edicion_aprendiz');
+            const btnCerrarX = document.getElementById('btn_cerrar_x_aprendiz');
+            const form = document.getElementById('form_editar_aprendiz');
+
+            if (box) {
+                box.style.display = cargando ? 'flex' : 'none';
+            }
+            if (textoEl && texto) {
+                textoEl.textContent = texto;
+            }
+            if (btnGuardar) {
+                btnGuardar.disabled = cargando;
+                btnGuardar.style.opacity = cargando ? '0.75' : '1';
+                btnGuardar.style.cursor = cargando ? 'not-allowed' : 'pointer';
+                const spanTxt = btnGuardar.querySelector('span');
+                if (spanTxt) {
+                    spanTxt.textContent = cargando ? 'Guardando...' : 'Guardar Cambios';
+                }
+            }
+            if (btnCancelar) btnCancelar.disabled = cargando;
+            if (btnCerrarX) btnCerrarX.disabled = cargando;
+            if (form) {
+                form.querySelectorAll('input').forEach((inp) => {
+                    if (inp.type !== 'hidden') inp.disabled = cargando;
+                });
+            }
+        }
+
+        async function abrirEdicionAprendiz(cedula) {
+            setEstadoCargaEdicionAprendiz(false);
+            try {
+                const res = await fetch(`/obtener_aprendiz_editar?cedula=${encodeURIComponent(cedula)}`, {
+                    credentials: 'same-origin'
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+                if (data.success) {
+                    const ap = data.aprendiz;
+                    document.getElementById('edit_aprendiz_cedula_original').value = ap.cedula;
+                    document.getElementById('edit_aprendiz_cedula').value = ap.cedula;
+                    document.getElementById('edit_aprendiz_nombre').value = ap.nombre;
+                    document.getElementById('edit_aprendiz_ficha').value = ap.ficha;
+                    document.getElementById('edit_aprendiz_programa').value = ap.programa;
+                    document.getElementById('modal_editar_aprendiz').style.display = 'flex';
+                } else {
+                    await mostrarModalAvisoSistema('Aviso', 'No se pudo cargar la información del aprendiz.', true);
+                }
+            } catch(e) { await mostrarModalAvisoSistema('Error', 'Error de conexión.', true); }
+        }
+
+        function cerrarModalEdicionAprendiz() {
+            if (_guardandoAprendizEnCurso) return;
+            setEstadoCargaEdicionAprendiz(false);
+            document.getElementById('modal_editar_aprendiz').style.display = 'none';
+        }
+
+        async function guardarCambiosAprendiz(e) {
+            if (e) e.preventDefault();
+            if (_guardandoAprendizEnCurso) return;
+
+            const datos = {
+                cedula_original: document.getElementById('edit_aprendiz_cedula_original').value,
+                cedula: document.getElementById('edit_aprendiz_cedula').value.trim(),
+                nombre: document.getElementById('edit_aprendiz_nombre').value.trim(),
+                ficha: document.getElementById('edit_aprendiz_ficha').value.trim(),
+                programa: document.getElementById('edit_aprendiz_programa').value.trim()
+            };
+
+            _guardandoAprendizEnCurso = true;
+            setEstadoCargaEdicionAprendiz(true, 'Guardando cambios del aprendiz en MySQL...');
+
+            try {
+                const res = await fetch('/actualizar_aprendiz', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+                if (await manejarRespuestaNoAutorizada(res)) {
+                    _guardandoAprendizEnCurso = false;
+                    return;
+                }
+                const r = await res.json();
+                if (r.success) {
+                    setEstadoCargaEdicionAprendiz(true, '¡Cambios guardados! Actualizando directorio...');
+                    await Promise.all([
+                        cargarDirectorioAprendices(),
+                        cargarEstadisticas(),
+                        cargarTodosLosResultados()
+                    ]);
+                    _guardandoAprendizEnCurso = false;
+                    setEstadoCargaEdicionAprendiz(false);
+                    cerrarModalEdicionAprendiz();
+                    await mostrarModalAvisoSistema('Actualizado', '¡Aprendiz actualizado con éxito!', false);
+                } else {
+                    _guardandoAprendizEnCurso = false;
+                    setEstadoCargaEdicionAprendiz(false);
+                    await mostrarModalAvisoSistema('Error', r.message || 'No se pudo actualizar el aprendiz.', true);
+                }
+            } catch(err) {
+                _guardandoAprendizEnCurso = false;
+                setEstadoCargaEdicionAprendiz(false);
+                await mostrarModalAvisoSistema('Error', 'Error al guardar cambios.', true);
+            } finally {
+                if (_guardandoAprendizEnCurso) {
+                    _guardandoAprendizEnCurso = false;
+                    setEstadoCargaEdicionAprendiz(false);
+                }
+            }
+        }
+
+        async function cargarDirectorioInstructores() {
+            try {
+                const res = await fetch('/api/listar_instructores', { credentials: 'same-origin' });
+                if (!res.ok) return;
+                const instructores = await res.json();
+                window._listaInstructores = instructores;
+                renderizarTablaInstructores(instructores);
+            } catch(e) { console.error(e); }
+        }
+
+        function construirListaFichasUnicas(salones, instFallback) {
+            const origen = Array.isArray(salones) && salones.length ? salones : [instFallback];
+            const vistas = new Set();
+            const resultado = [];
+
+            origen.forEach((s) => {
+                if (!s) return;
+                const ficha = String(s.ficha || '').replace(/\.0$/, '').trim() || 'Sin ficha';
+                const asignatura = String(s.asignatura || s.competencia || 'Sin asignatura').trim();
+                const claveUnica = `${ficha}__${asignatura}`;
+                if (!vistas.has(claveUnica)) {
+                    vistas.add(claveUnica);
+                    resultado.push({ ficha, asignatura });
+                }
+            });
+
+            return resultado;
+        }
+
+        function renderizarTablaInstructores(lista) {
+            const tbody = document.getElementById('cuerpo_directorio_instructores');
+            if (!tbody) return;
+            if (!lista || !lista.length) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #64748b;">No hay instructores registrados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = lista.map(i => {
+                const idInst = String(i.id || '').trim();
+                const nombreInst = String(i.nombre || '').trim();
+                const idEscapado = (idInst || nombreInst).replace(/'/g, "\\'");
+
+                return `
+                    <tr>
+                        <td><strong>${nombreInst}</strong></td>
+                        <td>
+                            <div>${i.asignatura || i.competencia || 'Sin asignatura'}</div>
+                            <small style="color: var(--text-muted, #64748b);">Ficha: ${i.ficha || 'N/A'}</small>
+                        </td>
+                        <td>
+                            <button type="button"
+                                    class="btn-mini"
+                                    style="background:#ea580c;"
+                                    onclick="abrirEdicionInstructor('${idEscapado}')"
+                                    title="Ver detalles y fichas del instructor">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filtrarTablaInstructores() {
+            const filtro = document.getElementById('filtro_instructores').value.toLowerCase();
+            const filtrados = (window._listaInstructores || []).filter(i => 
+                String(i.nombre).toLowerCase().includes(filtro) || String(i.asignatura || i.competencia || '').toLowerCase().includes(filtro)
+            );
+            renderizarTablaInstructores(filtrados);
+        }
+
+        function buscarCoincidenciasLocalesInstructor(idOrNombre) {
+            const buscadoRaw = String(idOrNombre || '').trim().toLowerCase();
+            const buscadoNorm = typeof normalizarTextoInstructor === 'function'
+                ? normalizarTextoInstructor(idOrNombre)
+                : buscadoRaw;
+
+            return (window._listaInstructores || []).filter((item) => {
+                const itemId = String(item.id || '').trim().toLowerCase();
+                const itemNomRaw = String(item.nombre || '').trim().toLowerCase();
+                const itemNomNorm = typeof normalizarTextoInstructor === 'function'
+                    ? normalizarTextoInstructor(item.nombre)
+                    : itemNomRaw;
+
+                return (buscadoRaw && (itemId === buscadoRaw || itemNomRaw === buscadoRaw)) ||
+                       (buscadoNorm && (itemNomNorm === buscadoNorm || itemId === buscadoNorm));
+            });
+        }
+
+        async function abrirEdicionInstructor(idInstructor) {
+            const coincidenciasLocales = buscarCoincidenciasLocalesInstructor(idInstructor);
+            const fallbackLocal = coincidenciasLocales[0] || {
+                id: String(idInstructor || '').trim(),
+                nombre: String(idInstructor || '').trim(),
+                asignatura: '',
+                ficha: ''
+            };
+
+            let inst = { ...fallbackLocal };
+            let salonesDesdeApi = null;
+
+            try {
+                const res = await fetch(`/obtener_instructor_detalles?id=${encodeURIComponent(idInstructor)}`, {
+                    credentials: 'same-origin'
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.success && data.instructor) {
+                        inst = {
+                            ...fallbackLocal,
+                            ...data.instructor,
+                            id: data.instructor.id || fallbackLocal.id || String(idInstructor || '').trim(),
+                            nombre: data.instructor.nombre || fallbackLocal.nombre || String(idInstructor || '').trim()
+                        };
+                        if (Array.isArray(data.salones) && data.salones.length) {
+                            salonesDesdeApi = data.salones;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Cargando detalles del instructor desde datos locales:", e);
+            }
+
+            if (!inst.nombre && !inst.id) {
+                await mostrarModalAvisoSistema('Aviso', 'No se pudieron cargar los detalles del instructor.', true);
+                return;
+            }
+
+            const idFinal = String(inst.id || idInstructor || '').trim();
+            const nombreFinal = String(inst.nombre || idInstructor || '').trim();
+
+            document.getElementById('edit_instructor_id').value = idFinal;
+            document.getElementById('edit_instructor_nombre').value = nombreFinal;
+            document.getElementById('edit_instructor_asignatura').value = inst.asignatura || inst.competencia || '';
+            document.getElementById('edit_instructor_ficha').value = inst.ficha || '';
+
+            const salones = salonesDesdeApi || (coincidenciasLocales.length ? coincidenciasLocales : [inst]);
+            _fichasInstructorActual = construirListaFichasUnicas(salones, inst);
+
+            const listaSalones = document.getElementById('lista_salones_instructor');
+            listaSalones.innerHTML = _fichasInstructorActual.map(s => `
+                <li>
+                    <strong>Ficha / Grupo:</strong> ${s.ficha} | <strong>Asignatura:</strong> ${s.asignatura}
+                </li>
+            `).join('');
+
+            document.getElementById('modal_editar_instructor').style.display = 'flex';
+        }
+
+        function cerrarModalEdicionInstructor() {
+            _fichasInstructorActual = [];
+            document.getElementById('modal_editar_instructor').style.display = 'none';
+        }
+
+        async function guardarCambiosInstructor(e) {
+            e.preventDefault();
+            const datos = {
+                id: document.getElementById('edit_instructor_id').value,
+                nombre: document.getElementById('edit_instructor_nombre').value,
+                asignatura: document.getElementById('edit_instructor_asignatura').value,
+                ficha: document.getElementById('edit_instructor_ficha').value
+            };
+            try {
+                const res = await fetch('/actualizar_instructor', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const r = await res.json();
+                if (r.success) {
+                    await mostrarModalAvisoSistema('Actualizado', '¡Instructor actualizado con éxito!', false);
+                    cerrarModalEdicionInstructor();
+                    cargarDirectorioInstructores();
+                } else {
+                    await mostrarModalAvisoSistema('Error', r.message || 'No se pudo actualizar el instructor.', true);
+                }
+            } catch(e) { await mostrarModalAvisoSistema('Error', 'Error al guardar cambios.', true); }
+        }
+
+        // --- GESTIÓN DE USUARIOS ADMINISTRADORES ---
+        function mostrarAlertaAdmin(mensaje, esError = false) {
+            const box = document.getElementById('alerta_admin_creado');
+            const texto = document.getElementById('texto_alerta_admin');
+            if (!box || !texto) return;
+            box.classList.toggle('error', esError);
+            texto.innerHTML = esError
+                ? `<i class="fa-solid fa-circle-exclamation"></i> ${mensaje}`
+                : `<i class="fa-solid fa-circle-check"></i> ${mensaje}`;
+            box.style.display = 'flex';
+        }
+
+        function ocultarAlertaAdmin() {
+            const box = document.getElementById('alerta_admin_creado');
+            if (box) box.style.display = 'none';
+        }
+
+        async function cargarAdministradores(usuarioResaltado = '') {
+            try {
+                const res = await fetch('/api/listar_administradores', { credentials: 'same-origin' });
+                if (!res.ok) return;
+                const admins = await res.json();
+                window._listaAdmins = admins;
+                renderizarTablaAdmins(admins, usuarioResaltado);
+            } catch (e) { console.error("Error cargando administradores:", e); }
+        }
+
+        function renderizarTablaAdmins(lista, usuarioResaltado = '') {
+            const tbody = document.getElementById('cuerpo_tabla_administradores');
+            const badge = document.getElementById('contador_admins_badge');
+            if (badge) {
+                badge.textContent = `${lista.length} ${lista.length === 1 ? 'administrador' : 'administradores'}`;
+            }
+            if (!tbody) return;
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #64748b;">No hay usuarios administradores registrados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = lista.map(a => {
+                const esNuevo = usuarioResaltado && String(a.usuario).toLowerCase() === String(usuarioResaltado).toLowerCase();
+                return `
+                    <tr class="${esNuevo ? 'fila-admin-nueva' : ''}">
+                        <td>${a.id}</td>
+                        <td><strong>${a.usuario}</strong> ${esNuevo ? '<span class="badge-estado-activo" style="margin-left:6px;">Nuevo</span>' : ''}</td>
+                        <td>${a.nombre}</td>
+                        <td>${a.rol || 'Administrador'}</td>
+                        <td>
+                            <span class="${a.activo ? 'badge-estado-activo' : 'badge-estado-inactivo'}">
+                                ${a.activo ? 'Habilitado' : 'Bloqueado'}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" class="btn-mini" style="background: #0f172a;" onclick="toggleAdministrador(${a.id})" title="Habilitar o bloquear usuario"><i class="fa-solid fa-power-off"></i></button>
+                                <button type="button" class="btn-mini" style="background: #dc2626;" onclick="eliminarAdministrador(${a.id})" title="Eliminar usuario"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filtrarTablaAdmins() {
+            const filtro = (document.getElementById('filtro_admins').value || '').toLowerCase();
+            const filtrados = (window._listaAdmins || []).filter(a =>
+                String(a.usuario).toLowerCase().includes(filtro) ||
+                String(a.nombre).toLowerCase().includes(filtro) ||
+                String(a.rol || '').toLowerCase().includes(filtro)
+            );
+            renderizarTablaAdmins(filtrados);
+        }
+
+        async function crearAdministrador(e) {
+            e.preventDefault();
+            const payload = {
+                nombre: document.getElementById('nuevo_admin_nombre').value.trim(),
+                usuario: document.getElementById('nuevo_admin_usuario').value.trim(),
+                password: document.getElementById('nuevo_admin_password').value,
+                rol: document.getElementById('nuevo_admin_rol').value.trim() || 'Administrador'
+            };
+            try {
+                const res = await fetch('/api/crear_administrador', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    irASeccion('sec_usuarios_admin', document.getElementById('nav_btn_admins'));
+                    e.target.reset();
+                    document.getElementById('nuevo_admin_rol').value = 'Administrador';
+                    await cargarAdministradores(payload.usuario);
+                    mostrarAlertaAdmin(
+                        data.message || `El sistema confirma: el administrador "${payload.usuario}" (${payload.nombre}) ya aparece registrado en el apartado.`
+                    );
+                } else {
+                    mostrarAlertaAdmin(data.message || "No se pudo crear el usuario administrador.", true);
+                }
+            } catch (err) {
+                mostrarAlertaAdmin("Error de conexión al crear administrador.", true);
+            }
+        }
+
+        async function toggleAdministrador(id) {
+            try {
+                const res = await fetch('/api/toggle_administrador', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    cargarAdministradores();
+                } else {
+                    await mostrarModalAvisoSistema('Error', data.message || 'No se pudo cambiar el acceso.', true);
+                }
+            } catch (err) { await mostrarModalAvisoSistema('Error', 'Error de conexión.', true); }
+        }
+
+        async function eliminarAdministrador(id) {
+            const confirmado = await mostrarModalConfirmacionCustom("¿Deseas eliminar este usuario administrador?");
+            if (!confirmado) return;
+            try {
+                const res = await fetch('/api/eliminar_administrador', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    cargarAdministradores();
+                } else {
+                    await mostrarModalAvisoSistema('Error', data.message || 'No se pudo eliminar el usuario.', true);
+                }
+            } catch (err) { await mostrarModalAvisoSistema('Error', 'Error de conexión.', true); }
+        }
+
+        async function reiniciarSistemaCompleto() {
+            const paso1 = await mostrarModalConfirmacionCustom("⚠️ ¿Estás totalmente seguro de reiniciar el sistema? Se borrarán todas las encuestas y registros realizados.");
+            if (!paso1) return;
+
+            const paso2 = await mostrarModalConfirmacionCustom("🚨 ADVERTENCIA FINAL: Esta acción no se puede deshacer. ¿Desea proceder a dejar el sistema en cero?");
+            if (!paso2) return;
+
+            try {
+                const res = await fetch('/reiniciar_sistema_total', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (await manejarRespuestaNoAutorizada(res)) return;
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    await mostrarModalAvisoSistema('Sistema reiniciado', '¡Sistema reiniciado con éxito! El historial de encuestas está en cero.', false);
+                    location.reload();
+                } else {
+                    await mostrarModalAvisoSistema('Error', data.message || 'Intente de nuevo.', true);
+                }
+            } catch (e) { await mostrarModalAvisoSistema('Error', 'Error de conexión con el servidor.', true); }
+        }
+
+        function descargarExcel() { window.location.href = '/descargar_excel'; }
+    </script>
+</body>
+</html>

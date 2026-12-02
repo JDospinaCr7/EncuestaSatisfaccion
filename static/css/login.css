@@ -1,0 +1,586 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html,
+body {
+    background-color: #2A8247;
+    background-image: linear-gradient(160deg, #2E8B4E 0%, #1F6B39 58%, #267942 100%);
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+/* ================= LAYOUT DIVIDIDO: CARRUSEL IZQUIERDA + LOGIN DERECHA ================= */
+.login-split-screen {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: #2E8B4E;
+}
+
+.sena-carousel-side {
+    flex: 1.25;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #003634 0%, #1B873F 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    color: #ffffff;
+}
+
+.sena-slides-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.sena-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 0.85s ease-in-out, transform 6s ease-out;
+}
+
+.sena-slide.active {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 1;
+}
+
+.sena-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.sena-carousel-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to top,
+        rgba(0, 34, 32, 0.92) 0%,
+        rgba(0, 54, 52, 0.45) 55%,
+        rgba(0, 28, 26, 0.25) 100%
+    );
+    z-index: 2;
+}
+
+/* Curva divisoria suave entre el carrusel y el panel de login */
+.sena-curve-divider {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 82px;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    fill: #2E8B4E;
+    filter: drop-shadow(-6px 0 14px rgba(0, 0, 0, 0.22));
+}
+
+.sena-top-badge {
+    position: absolute;
+    top: 24px;
+    left: 28px;
+    z-index: 3;
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 8px 16px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.sena-top-badge i {
+    color: #4ade80;
+}
+
+.sena-carousel-caption {
+    position: relative;
+    z-index: 3;
+    padding: 36px 95px 36px 42px;
+    max-width: 620px;
+}
+
+.sena-slide-tag {
+    display: inline-block;
+    background: #1B873F;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+}
+
+.sena-carousel-caption h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.sena-carousel-caption p {
+    font-size: 0.94rem;
+    color: #e2e8f0;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+.sena-carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.sena-carousel-dots {
+    display: flex;
+    gap: 8px;
+}
+
+.sena-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.sena-dot.active {
+    width: 28px;
+    background: #4ade80;
+}
+
+.sena-carousel-arrows {
+    display: flex;
+    gap: 10px;
+}
+
+.sena-arrow-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.sena-arrow-btn:hover {
+    background: #1B873F;
+    border-color: #1B873F;
+}
+
+/* Columna derecha del login */
+.login-form-side {
+    flex: 1;
+    min-width: 420px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 20px;
+    background-color: #2A8247;
+    background-image: linear-gradient(160deg, #2E8B4E 0%, #1F6B39 58%, #267942 100%);
+}
+
+@media (max-width: 920px) {
+    .sena-carousel-side {
+        display: none;
+    }
+    .login-form-side {
+        min-width: 100%;
+    }
+}
+
+/* ================= CONTENEDOR PRINCIPAL DE LOGIN ================= */
+.login-container {
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 30px;
+    border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(0, 28, 12, 0.32);
+    text-align: center;
+    position: relative;
+}
+
+.logo-icon {
+    background-color: #1B873F;
+    color: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 20px auto;
+    box-shadow: 0 4px 12px rgba(27, 135, 63, 0.25);
+}
+
+.login-container h2 {
+    font-size: 22px;
+    color: #1f2937;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.login-container p {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 25px;
+}
+
+/* Formularios */
+.form-group {
+    text-align: left;
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-wrapper i.icon-left {
+    position: absolute;
+    left: 14px;
+    color: #9ca3af;
+    font-size: 14px;
+}
+
+.input-wrapper i.icon-right {
+    position: absolute;
+    right: 14px;
+    color: #9ca3af;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.form-control {
+    width: 100%;
+    padding: 11px 40px 11px 40px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1f2937;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+/* Ocultar iconos nativos del navegador */
+.form-control::-ms-reveal,
+.form-control::-ms-clear {
+    display: none;
+}
+
+.form-control::-webkit-credentials-auto-fill-button,
+.form-control::-webkit-contacts-auto-fill-button {
+    visibility: hidden;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+}
+
+.form-control:focus {
+    border-color: #1B873F;
+    box-shadow: 0 0 0 3px rgba(27, 135, 63, 0.14);
+}
+
+/* Alerta personalizada */
+.alert-custom {
+    display: none;
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: left;
+    margin-bottom: 15px;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Botón Principal */
+.btn-submit {
+    width: 100%;
+    background-color: #1B873F;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+    margin-top: 10px;
+}
+
+.btn-submit:hover {
+    background-color: #156E32;
+}
+
+/* Pie de página confidencialidad */
+.footer-security {
+    margin-top: 25px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+/* --- ESTILOS PARA MODALES Y PIE DE PÁGINA (LOGIN) --- */
+.footer-links-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.security-link, .credits-link {
+    cursor: pointer;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: underline;
+    transition: color 0.2s;
+}
+
+.security-link:hover, .credits-link:hover {
+    color: #bbf7d0;
+}
+
+.footer-credits-container {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #ecfdf5;
+    font-weight: 500;
+    text-align: center;
+}
+
+.modal-overlay-confidencial {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    padding: 20px;
+    animation: fadeInModal 0.3s ease;
+}
+
+.modal-box-confidencial {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 30px;
+    max-width: 650px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    position: relative;
+    border-top: 5px solid #1B873F;
+}
+
+.modal-box-creditos {
+    border-top-color: #1B873F;
+}
+
+.modal-box-confidencial h3 {
+    color: #00324d;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+}
+
+.modal-subtitle {
+    color: #00324d;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-size: 15px;
+}
+
+.modal-box-confidencial p {
+    color: #444;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+    text-align: justify;
+}
+
+.btn-cerrar-modal {
+    background: #1B873F;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    display: block;
+    margin: 20px auto 0 auto;
+    transition: background 0.2s;
+}
+
+.btn-cerrar-modal:hover {
+    background: #156E32;
+}
+
+@keyframes fadeInModal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ================= MÓDULO DE CARGA ALUSIVO AL SENA ================= */
+#sena-login-loader {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 38, 25, 0.78);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+#sena-login-loader.is-visible {
+    display: flex;
+    opacity: 1;
+}
+
+.sena-loader-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 365px;
+    border-radius: 18px;
+    border-top: 5px solid #39A900;
+    padding: 30px 26px;
+    text-align: center;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.3);
+    animation: senaCardPop 0.24s ease;
+}
+
+.sena-loader-ring-wrap {
+    position: relative;
+    width: 86px;
+    height: 86px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sena-loader-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 4px solid #e2e8f0;
+    border-top-color: #39A900;
+    border-right-color: #00324D;
+    animation: senaSpin 0.9s linear infinite;
+}
+
+.sena-loader-emblem {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(57, 169, 0, 0.12);
+    color: #39A900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+}
+
+.sena-loader-title {
+    margin: 0 0 6px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sena-loader-subtitle {
+    margin: 0 0 20px;
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.4;
+}
+
+.sena-loader-progress {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.sena-loader-progress-bar {
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, #39A900, #006633);
+    border-radius: 999px;
+    animation: senaBarSlide 1.1s ease-in-out infinite;
+}
+
+@keyframes senaSpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes senaBarSlide {
+    0%   { transform: translateX(-110%); }
+    50%  { transform: translateX(130%); }
+    100% { transform: translateX(260%); }
+}
+
+@keyframes senaCardPop {
+    from { transform: scale(0.95); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+}
